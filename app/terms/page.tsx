@@ -12,6 +12,7 @@ export default function TermsPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '使用规范' }]}
         eyebrow="条款 — Terms"
         title="君子协定 · 使用规范"
         lead="这个站点的访问与爬取规范：允许什么、禁止什么、违规怎么处理。机器可读版本见 robots.txt 与 /.well-known/security.txt。"

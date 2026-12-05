@@ -33,6 +33,7 @@ export default function AboutPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '关于' }]}
         eyebrow={`${SITE.author.name} — 关于`}
         title="关于"
         lead={ABOUT.title}

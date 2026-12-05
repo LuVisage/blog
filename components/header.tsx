@@ -137,19 +137,13 @@ export function Header() {
       </div>
 
       {mobileMenuOpen && (
+        /* 遮罩不进 Tab 序列：它没有可见文字也没有 affordance，键盘用户不该停在一块
+           看不见的全屏区域上（D-03）。关闭走 Esc（:55）与点遮罩；抽屉链接本身成环。 */
         <div
           className="lg:hidden fixed inset-0 z-40"
           style={{ top: 'var(--nav-h)', background: 'var(--scrim)' }}
-          role="button"
-          tabIndex={0}
-          aria-label="关闭导航菜单"
+          aria-hidden="true"
           onClick={() => setMobileMenuOpen(false)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault()
-              setMobileMenuOpen(false)
-            }
-          }}
         />
       )}
 

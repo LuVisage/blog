@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
+import { Breadcrumb, type BreadcrumbItem } from '@/components/breadcrumb'
 
 interface PageMastheadProps {
   eyebrow: string
@@ -9,11 +10,14 @@ interface PageMastheadProps {
   /** 规线条右端的 mono 标签。 */
   counter?: string
   actions?: ReactNode
+  /** 「你在这里」的可访问层；末项为当前页（不传 href）。渲染在规线条之上。 */
+  breadcrumb?: BreadcrumbItem[]
 }
 
-export function PageMasthead({ eyebrow, title, lead, counter, actions }: PageMastheadProps) {
+export function PageMasthead({ eyebrow, title, lead, counter, actions, breadcrumb }: PageMastheadProps) {
   return (
     <header className="mb-10 sm:mb-12">
+      {breadcrumb && <Breadcrumb items={breadcrumb} />}
       <div
         className="flex items-center justify-between gap-4 py-2.5"
         style={{ borderTop: '2px solid var(--ink)', borderBottom: '1px solid var(--line)' }}

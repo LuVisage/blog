@@ -255,6 +255,7 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
   return (
     <div data-pagefind-ignore>
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '搜索' }]}
         eyebrow="搜索 — Search"
         title="搜索"
         lead="输入关键词，在文章、教程与各个栏目里找相关内容。"

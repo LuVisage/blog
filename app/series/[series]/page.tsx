@@ -40,6 +40,11 @@ export default async function SeriesDetailPage({ params }: { params: PageParams 
   return (
     <div>
       <PageMasthead
+        breadcrumb={[
+          { label: '首页', href: '/' },
+          { label: '系列', href: '/series' },
+          { label: series },
+        ]}
         eyebrow={`系列 / ${series}`}
         title={series}
         lead={`${SITE.title} 上「${series}」系列的全部文章，下面的编号即推荐阅读顺序。`}

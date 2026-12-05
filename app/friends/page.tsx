@@ -16,6 +16,11 @@ export default function FriendsPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[
+          { label: '首页', href: '/' },
+          { label: '关于', href: '/about' },
+          { label: '友链' },
+        ]}
         eyebrow="友链 — Friends"
         title="友链"
         lead="同道中人的博客。写 AI、写工程、写生活，都值得一读。"

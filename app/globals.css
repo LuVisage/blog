@@ -179,6 +179,9 @@
   --chapter-bar-h: 52px;
   --layout-side: 320px;
   --layout-gap: 48px;
+  /* 归档页月份列宽（app/archive/page.tsx 的 md:grid-cols-[var(--archive-month-col)_...]）。
+     此前写死 92px，与任何令牌无关联（D-54）。 */
+  --archive-month-col: 92px;
   --pad: 48px;
 
   /* 代码块：暗底反转带（A 的 codeblock），亮暗两模式都是深面。 */
@@ -411,6 +414,9 @@ html, body { overflow-x: clip; }
   letter-spacing: var(--tracking-heading);
   color: var(--ink);
   text-wrap: balance;
+  /* text-wrap: balance 只平衡不防溢出：标签详情页的 #DeepSeek Harness 在 320px 下
+     34px 字号单行已接近 280px 上限（D-53）。anywhere 只在放不下时断词，不影响常规排版。 */
+  overflow-wrap: anywhere;
 }
 
 .heading-2 {
@@ -1499,7 +1505,10 @@ figure[data-rehype-pretty-code-figure]:hover {
 .page-list-narrow { max-width: 760px; }
 
 @media (min-width: 1024px) {
-  #main-content [class*="grid-cols-[minmax(0,1fr)_240px]"] {
+  /* 索引页两栏：右栏宽度走 --layout-side（320px）。
+     此前用属性选择器匹配 grid-cols-[minmax(0,1fr)_240px]，类名写 240、实际渲染 320，
+     差 80px，读代码会误判版式（D-37）。改成显式类名后，两处数字不再互相撒谎。 */
+  #main-content .index-grid {
     grid-template-columns: minmax(0, 1fr) var(--layout-side);
     gap: var(--layout-gap);
   }
@@ -2174,7 +2183,7 @@ figure[data-rehype-pretty-code-figure]:hover {
 .a-cat:not(a) { color: var(--muted); font-weight: 500; }
 a.a-cat { transition: color var(--duration-fast) var(--ease); }
 a.a-cat:hover { color: var(--accent-text); }
-.a-ser { font-family: var(--font-mono); font-size: 11px; color: var(--accent-text); }
+.a-ser { font-family: var(--font-mono); font-size: 11px; color: var(--accent-text); overflow-wrap: anywhere; }
 .a-tags { font-size: 12px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
 .a-tags a { color: var(--muted); transition: color var(--duration-fast) var(--ease); }
 .a-tags a:hover { color: var(--accent-text); }

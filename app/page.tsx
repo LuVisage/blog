@@ -48,6 +48,9 @@ export default function HomePage() {
   const allPosts = getAllPosts()
   const series = getAllSeries()
   const latest = allPosts[0]
+  // 01 区块只放最新 3 篇：此前 slice(0, 6) 恰好等于全站 6 篇，首页与 /posts 两页内容
+  // 完全重复，「最新」没有起到筛选作用（D-01）。全部文章由右侧「全部 →」承担。
+  const latestPosts = allPosts.slice(0, 3)
   const totalLessons = COURSE_IDS.reduce((sum, id) => sum + getCurriculumStats(id).lessons, 0)
 
   const backendWeeks = getWeeks('backend')
@@ -128,10 +131,10 @@ export default function HomePage() {
           <span className="snum" aria-hidden="true">01</span>
           <h2 id="latest-title">最新文章</h2>
           <span className="smeta">
-            LATEST · {pad(allPosts.length)} 篇 · 日期倒序 · <Link href="/posts">全部 →</Link>
+            LATEST · 最新 {pad(latestPosts.length)} 篇 · 日期倒序 · <Link href="/posts">全部 →</Link>
           </span>
         </div>
-        <EditorialList posts={allPosts.slice(0, 6)} />
+        <EditorialList posts={latestPosts} />
       </section>
 
       {/* 02 交互教程：母题主场 —— DAY 计数 + 验收章 */}

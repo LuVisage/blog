@@ -1,11 +1,11 @@
 ---
 name: LuVisage Blog
-version: 8.0.0
+version: 9.0.0
 codename: Grid Editorial
-updated: 2026-11-07
+updated: 2026-12-05
 ---
 
-# LuVisage Blog — Design System（当前 v8 · Grid Editorial）
+# LuVisage Blog — Design System（当前 v9 · Grid Editorial）
 
 > **现行事实源：`app/globals.css` 末尾的「第 7 轮 · 博客编辑层」（配色 / 排版）
 > 与「第 8 轮 · 分栏编排」（布局）。** 两者都后置声明，覆盖 v5 / v6 / v6.1 的全部取值。
@@ -353,38 +353,43 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 
 **Three pillars**：
 
-1. **纸感画布** —— 象牙白 `#faf9f5` 而非纯白；暗色用暖黑 `#141413` 而非纯黑
-2. **一个强调色** —— 陶土橙 `#cc785c` 只出现在高权重动作与 `::selection`，绝不铺面
-3. **发丝线分层** —— 0 阴影、0 毛玻璃、0 渐变，一切分隔由 1px 线与留白承担
+1. **纸感画布** —— 纸白 `#f6f5f1` 而非纯白；暗色用冷黑 `#121418` 而非纯黑
+2. **一个强调色** —— 朱砂 `#c82217`（暗色 `#F0A095`）只出现在高权重动作与 `::selection`，绝不铺面
+3. **发丝线分层** —— 亮色 0 阴影、暗色 3 条面层阴影；0 毛玻璃、0 渐变，分隔由 1px 线与留白承担
 
 ## 2. Color Palette
 
-### 2.1 亮色（DESIGN_DNA §2.1 原文值）
+### 2.1 亮色（`app/globals.css` 的 `:root` 现行值）
 
 | Token | 值 | 角色 |
 |---|---|---|
-| `--color-canvas` | `#faf9f5` | 页面底色 |
-| `--color-surface` | `#ffffff` | 卡片 / 浮层 / 代码块面 |
-| `--color-surface-2` | `#faf9f0` | 浅底（hover、表头）— 取自 §3.2 灰阶 |
-| `--color-surface-3` | `#ededea` | 更浅底（行内代码）— 同上 |
-| `--color-text-primary` | `#000000` | 标题 |
-| `--color-text-prose` | `#141413` | 正文（§3.4 / §12.1 要求的近黑暖色） |
-| `--color-text-secondary` | `#666666` | 次要文字 |
-| `--color-text-muted` | `#999999` | 弱化文字 |
-| `--color-text-faint` | `#87867f` | 元信息 / 暖灰（§3.2） |
-| `--color-border-subtle` | `#ededea` | 发丝分隔线 |
-| `--color-border-default` | `#e4e3df` | 卡片 / 输入框边框 |
-| `--color-border-strong` | `#a09f9c` | 强调边框 |
-| `--color-primary` | `#cc785c` | 唯一强调色 |
-| `--color-primary-hover` | `#d38b73` | 悬停 / 按压 |
-| `--color-primary-subtle` | `#f9efeb` | 浅底（选中、标记） |
-| `--color-success` | `#16a34a` | 成功 |
-| `--color-danger` | `#d97757` | 危险 |
-| `--color-focus-ring` | `rgba(204, 120, 92, 0.45)` | 聚焦环 |
+| `--color-canvas` | `#f6f5f1` | 页面底色 |
+| `--color-surface` | `#f6f5f1` | 卡片 / 浮层 / 代码块面 |
+| `--color-surface-raised` | `#edeae2` | 抬升面 |
+| `--color-surface-2` | `#edeae2` | 浅底（hover、表头） |
+| `--color-surface-3` | `#e6e2d8` | 更浅底（行内代码） |
+| `--color-text-primary` | `#101010` | 标题 |
+| `--color-text-prose` | `#161615` | 正文 |
+| `--color-text-secondary` | `#55534e` | 次要文字 |
+| `--color-text-muted` | `#696761` | 弱化文字 |
+| `--color-text-faint` | `#696761` | 元信息 |
+| `--color-text-inverse` | `#ffffff` | 反色面上的墨（`--on-accent`） |
+| `--color-border-subtle` | `#d6d4cd` | 发丝分隔线 |
+| `--color-border-default` | `#a9a7a0` | 卡片 / 输入框边框 |
+| `--color-border-strong` | `#101010` | 强调边框 |
+| `--color-primary` | `#c82217` | 唯一强调色（朱砂） |
+| `--color-primary-hover` | `#a01810` | 悬停 / 按压 |
+| `--color-primary-subtle` | `rgba(200, 34, 23, 0.07)` | 浅底（选中、标记） |
+| `--color-success` | `#2f7a4f` | 成功 |
+| `--color-warning` | `#a8631b` | 警告 |
+| `--color-danger` | `#c82217` | 危险 |
+| `--color-focus-ring` | `rgba(200, 34, 23, 0.5)` | 聚焦环 |
+| `--color-overlay` | `#f6f5f1` | 吸顶条 / 浮层（**不透明**，不是半透明） |
+| `--color-scrim` | `rgba(16, 16, 16, 0.32)` | 抽屉遮罩 |
 
-### 2.2 暗色（`[推断]`，文档只确认存在切换机制且默认亮色）
+### 2.2 暗色（`.dark` 现行值）
 
-画布取 §3.2 已记载的暖黑 `#141413`，文字取画布色反用 `#faf9f5`，辅助文字取 §3.2 的暖灰 `#87867f`，面层与边框沿暖黑同色相逐档提亮（`#1c1b18` / `#2a2925` / `#34332e` / `#6b6961`）；强调色不变。逐条依据见 `SPEC_LEDGER.md` §1.2。
+画布 `#121418`、面层 `#1B1E24` / `#252931` / `#2F343E`、文字 `#E6E8EC` / `#DADEE5` / `#B7BDC8` / `#A8AEB9` / `#9BA2AE`、反色墨 `#121418`、边框 `#2E333D` / `#454C59` / `#DADEE5`、强调 `#F0A095`（hover `#F5B3AA`、浅底 `rgba(240, 160, 149, 0.12)`）、success `#86D9A8` / warning `#E8C07A` / danger `#F2A1A1`、focus `rgba(240, 160, 149, 0.55)`、overlay `#1B1E24`、scrim `rgba(7, 9, 14, 0.62)`。暗色是**独立取值**的一整套，不是亮色的机械反相；`--on-accent` 跟着 `--color-text-inverse` 翻，暗色才是 6.08:1 而不是 3.05:1。
 
 ### 2.3 兼容别名层
 
@@ -392,11 +397,13 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 
 ## 3. Typography
 
-- **展示标题**：`Newsreader`（替代专有字体 Anthropic Serif，§13 合规）+ `Noto Serif SC`，字重 700，字距 `-0.02em`
-  `[已换血]` v5.3 第 5 轮起实际是 `Space Grotesk` 700 + `Noto Sans SC`（见 `app/layout.tsx` 的字体链接与本节下方的字重轴）；此处保留原出处值，实现以 layout 为准。
-- **正文**：`Inter` + `Noto Sans SC`，16px / 1.6（长文阅读 1.8）
-- **等宽**：`JetBrains Mono`，承担标签、元信息与代码（12 / 13px）
-- **字重轴（v5.3 第 14 轮 · 台账 §11.29）**：站内真用到的档是 **400 / 500 / 600 / 650 / 700** —— 600 归 h3、h4 与行标题，650 归 `.prose strong`（比正文重、比标题轻）。四族一律以可变区间声明（`Inter 400..700`、`Space Grotesk 500..700`、`Noto Sans SC 400..700`、`JetBrains Mono 400..600`），因为离散列表会让 600/650 被 CSS 字体匹配挪档：`Space Grotesk` 只写 `500;700` 时 h3 的拉丁部分实际画成 700，与 h1 无别。常驻闸 `ui-concepts/verify/fontwt.mjs` 判「每一个真用到的 族 × 档 都有脸覆盖，且相邻档两两画得出差别」。
+- **标题族 `--font-title`**：`Georgia, 'Songti SC', 'Source Han Serif SC', 'Noto Serif SC', 'SimSun', serif`，标题字重 900
+- **正文族 `--font-serif`**：与 `--font-title` **字节相同**（同一个 Georgia + 宋体系），嗓音分工由字重与字号承担
+- **界面族 `--font-sans`**：`-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif`
+- **等宽 `--font-mono`**：`'Cascadia Code', ui-monospace, 'SFMono-Regular', Consolas, Menlo, 'Courier New', monospace`，承担标签、元信息与代码
+- **引语 `--font-kai`**：`'KaiTi', 'Kaiti SC', 'STKaiti', Georgia, serif`
+- **全本机族，零下载**：第 6 轮起四族 Google Fonts 外链全部下线（`app/layout.tsx:90` 的注释 + CSP `font-src 'self' data:`），仓库里已无 `next/font` / `fonts.googleapis` / `Newsreader` / `Space Grotesk` 引用。
+- **字重轴（历史）**：v5.3 第 14 轮曾按 400 / 500 / 600 / 650 / 700 五档 + 可变区间声明四族，并由 `ui-concepts/verify/fontwt.mjs` 守卫「每个真用到的 族 × 档 都有脸覆盖」。外链下线后该闸已无对象，且它不在 `npm run check` 的任何一步里 —— 本轮未重跑，不声称它仍绿。
 
 | 档 | 值 | 用途 |
 |---|---|---|
@@ -415,7 +422,7 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 
 `[推断]`：DESIGN_DNA §4.2 明确「未观察到字号阶梯」，上表由 theme.css 基础层（`h1 40 / h2 28 / h3 20 / body 16`）与站点既有档位外推。
 
-**中文行长**：§12.1 的 65–75 拉丁字符按 CJK 双宽折算为 34–40 全角，实现为 `.prose { max-width: var(--measure) }`（38em）。
+**中文行长**：§12.1 的 65–75 拉丁字符按 CJK 双宽折算为 34–40 全角，实现为 `.prose { max-width: var(--measure) }`（`--measure: 42em`，prose 18px 下 756px）。
 
 ### 3.1 字阶与嗓音现行基线（第 26 轮 ZL · 台账 §11.47）
 
@@ -423,10 +430,10 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 
 | 档 | 值 | 用途 |
 |---|---|---|
-| display | 64px / 1.15 / 700 | 首页刊头（clamp(36px, 6vw, 64px)） |
-| h1 | 40px / 1.25 / 700 | 页面主标题（clamp(28px, 4.5vw, 40px)） |
-| h2 | 28px / 1.25 / 700 | 区块标题、文章小节 |
-| h3 | 22px / 1.35 / 600 | 行标题、子标题 |
+| display | 154px / 1.08 / 900 | 令牌档（clamp(40px, 8vw, 154px)）；**`.display` 当前无引用点**，首页刊头实际是 `.hero-h1`（clamp(58px, 9.5vw, 128px) / 1.08 / 900） |
+| h1 | 62px / 1.2 / 900 | 页面主标题（clamp(34px, 4.6vw, 62px)） |
+| h2 | 38px / 1.2 / 900 | 区块标题、文章小节（clamp(28px, 3vw, 38px)） |
+| h3 | 22px / 1.35 / 700 | 行标题、子标题 |
 | h4 | 17px / 1.5 / 600 | 正文内最小标题 |
 | lg | 19px / 1.65–1.75 | 导语（宋体） |
 | body | 16px / 1.7 | UI 正文基准 |
@@ -437,24 +444,24 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 | caption | 13px / 1.5 | 说明文字 |
 | eyebrow | 12px / 0.14em / 500 | mono 小标 |
 
-- **嗓音分工**：标题族 `--font-title`（Georgia + PingFang/雅黑，真粗体不合成）、正文族 `--font-serif`（Georgia + Songti/SimSun）、引语 `--font-kai`（KaiTi 系）、元信息 `--font-mono`（系统等宽）。全本机族，零下载。
+- **嗓音分工**：标题族 `--font-title` 与正文族 `--font-serif` **字节相同**（`Georgia, 'Songti SC', 'Source Han Serif SC', 'Noto Serif SC', 'SimSun', serif`），分工由字重（标题 900 / 行标题 700）与字号承担；引语 `--font-kai`（KaiTi 系）、元信息 `--font-mono`（Cascadia Code 系）、界面 `--font-sans`（系统无衬线）。全本机族，零下载。
 - **数字字形**：标题族与 `.font-serif` 翻 `lining-nums`（Georgia 旧式数字在展示字号下「40」读成「4o」）；正文保留旧式数字。
-- **行长**：`--measure: 40.5em`（prose 18px 下 ≈ 729px）。
-- 字重档不变：400 / 500 / 600 / 650 / 700，`fontwt.mjs` 常驻闸守卫。
+- **行长**：`--measure: 42em`（prose 18px 下 756px）。
+- 字重档（历史）：400 / 500 / 600 / 650 / 700 曾由 `fontwt.mjs` 常驻闸守卫；外链四族下线后该闸已无对象，见本节上方「字重轴（历史）」。现行字重只由本机族自身的能力决定。
 
 ## 4. Spacing & Layout
 
 - 基准单位 **4px**（§5.1）
 - 微阶梯 **4 / 8 / 24**（§5.1 与 §12.4 自检）
 - 区块节奏 **96 / 128 / 160px**（§1「区块间距目视 96–160px」与 §12.1「≥96px」）
-- 外推中间档 `12 / 16 / 20 / 32 / 40 / 48 / 64`：`[推断]`，4px 基准等比外推
-- 容器 **1200px**（§2.1）；断点 **896px**（§6.1），其余沿用 Tailwind 既有断点
+- 中间档 `12 / 16 / 20 / 32 / 40 / 48 / 64`：与上面合计 `--space-4…160` 共 **13 档**（`app/globals.css` 的 `:root`）
+- 容器 **1400px**（`--container-max`；台账已确认 1200px 是旧值）；断点 **896px** 为设计断点，`app/globals.css` 里的媒体查询断点是 `520 / 560 / 640 / 860 / 896 / 1023 / 1024 / 1100 / 1101 / 1280`，产物 CSS 里另有 Tailwind 的 `768`（`md:` 档）与 `1536`（container 2xl），合计 12 个
 
 ## 5. Shape & Motion
 
-- 圆角：`3px`（控件 / 卡片 / 图片 / 代码块）、`24px`（药丸 / 圆形容器）、`50%`（圆形）——§7 / §14
+- 圆角：多档 `2 / 4 / 6 / 8 / 12 / 16 / 20 / 24px`（`--radius-2xs…3xl`）+ `9999px`（`--radius-pill`）+ `50%`（`--radius-full`）—— §7 / §14 的「3 / 24 / 50% 三档」已被后续轮次覆写
 - 边框：`1px` 发丝线承担全部层级
-- 阴影：**0 条**（§7 / §14 未观察到 box-shadow）
+- 阴影：亮色 **0 条**（`--shadow-*` 全是 `inset 0 0 0 1px` 发丝线，视觉等价无阴影）；暗色 **3 条**真阴影（`--shadow-card` / `--shadow-card-hover` / `--shadow-pop`，在 `.dark` 里）
 - 渐变：不作为设计元素（§3.4 / §7）
 - 动效时长：`200ms`（交互反馈）/ `300ms` / `400ms`（入场）/ `500ms`（大位移）；循环类 `800ms` / `1200ms`（§11.1）
 - 缓动：`ease`、`cubic-bezier(0.16, 1, 0.3, 1)`（§11.1）
@@ -526,7 +533,7 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 
 用户裁定「视觉层推倒 + 简洁风·新版面」：`app/globals.css` 从 2974 行七层历史覆写重写为单层令牌 + 一套新版面；`lib/` / `content/` / `proxy/` 与全部 DOM 契约不动。嗓音与色值不变，换的是**开本**：
 
-- **形状**：`--radius-xs…3xl` 全 `0`（方角），`pill 9999` 只留语义保留位、头像 `50%`；`tailwind.config.ts` borderRadius 同步归 0（`rounded-full` 不覆写）。存量 `rounded-lg/xl/2xl` 随令牌落方角，不逐个改写。
+- **形状（已被后续轮次覆写）**：ZL 当时把 `--radius-xs…3xl` 全归 `0`（方角）、`pill 9999` 只留语义保留位；现行令牌已是多档 `2 / 4 / 6 / 8 / 12 / 16 / 20 / 24px`（见 §5）。本条留作历史，**不要再按它把圆角归 0**。
 - **刊头**：eyebrow mono → 黑体大题 → 宋体导语 → **出版数据栏**（`.editorial__meta-line` 夹在 1px line-strong 与 1px line 之间）→ `.editorial__rule` 双细线（2px 墨 + 隔 3px 发丝线）。
 - **栏线**：≥901px `.editorial__side` 通高 `border-left: 1px line-strong` + `padding-left: 40px`，主侧栏由竖线分开而非空白；侧栏 `padding-top: 60px` 使首块题头与主栏 folio 头光学对齐。≤900px 单栏、竖线摘除。
 - **挂码**：索引行 `display: grid` 44px 外沿栏（窄屏 32px）挂 mono 页码 `.editorial__folio`，与标题顶对齐、随悬停转朱砂；标签行坐第二行右栏。
@@ -548,16 +555,30 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 - **CSP**：style-src 增 `https://giscus.app`（client.js 往父文档注 default.css，不放行整条被拒）。
 - **证据**：见台账 §11.48（zm-interact 33/33、七闸、纪律 0 违规、明暗 × 1440/390 目检）。
 
+### 5.6 阅读秩序与可见性（第 28 轮 · 对照缺陷 D-01…D-54 · 台账 §11.64–§11.67）
+
+- **进度条可见性**：`.reading-progress` 必须落在 `--nav-h` 之下（`top: var(--nav-h)`）。它的 `z-index` 在 `<main>` 的 `relative z-10` 层叠上下文内不生效，任何「调大 z-index」的修法都是错的。
+- **阅读轴**：文章页 ≥1280px 的正文左边缘 = 280（目录）+ 64（gap）= 344px；文末的上下篇 / 相关文章 / 评论必须与正文同轴（都在 `.pwrap` 第二列内）。`.pmeta`（巨字标题）保持通栏。
+- **锚点补偿**：`scroll-padding-top` 必须 ≥ 吸顶元件底边。<1280px 有章节条 → `calc(var(--nav-h) + var(--nav-rule) + var(--chapter-bar-h) + 16px)`；≥1280px 无章节条 → `calc(var(--nav-h) + var(--nav-rule) + 24px)`。`use-toc-spy.ts` 的 `ACTIVE_LINE` 必须与这条保持同源。
+- **吸顶偏移与页头同源**：任何 `sticky` 的 `top` 都写成 `calc(var(--nav-h) + …)`，不许写死像素（归档月份列曾是 `top-[90px]`）。
+- **列表行的维度可点性**：分类 / 系列 / 标签三个维度在 `.a-tax` 里必须同为 Link 或同为不可点，不允许「两个能点一个不能」。无分类时渲染弱化态，不复用 `.a-cat` 的强调样式。
+- **筛选空态**：零命中的筛选按钮必须 `disabled`，且列表区必须有「没找到」文案，不允许出现「筛选条还在、列表空了」的无反馈状态。
+- **标题层级**：空态与栏头的标题必须接得上 h1 —— 站内 7 处 `EmptyState` 上方都只有 `PageMasthead` 的 h1（各自的 h2 在兄弟分支里），所以 `EmptyState` 默认渲染 `h2`；上方已有 h2 的新场景显式传 `as="h3"`。
+- **面包屑**：凡带 `PageMasthead` 的页面都要传 `breadcrumb`（末项为当前页、不带 href）。整块标 `data-pagefind-ignore` —— 它在 `<main data-pagefind-body>` 里，不排除会把「首页 / 分类 / …」灌进搜索索引。
+- **动效档位**：`animate-*` 类必须在 `app/globals.css` 有同名自定义定义，不允许落 Tailwind 默认（`spin` 1s linear / `pulse` 2s ease-in-out 都越档）。`scripts/ui-discipline.mjs` 的 `TW_MOVE_RE` 已纳入 `animate` 前缀。
+- **打印**：任何 `position: fixed` 的控件必须带 print 规则点名的类名，或带 `data-js-only`。
+- **证据**：见台账 §11.64–§11.67。
+
 ## 6. Components
 
 | 组件 | 变体 | 状态 | 关键 token |
 |---|---|---|---|
 | `.btn-primary` | 实心 | hover 变 `--color-primary-hover`、active `scale(.98)`、disabled `opacity .45` | `--radius-xs`, `--duration-fast` |
-| `.btn-secondary` | 描边 | hover 描边转强调色 + `--color-primary-subtle` 浅底、active `scale(.98)`、disabled `opacity .45` | `--line-strong` |
+| `.btn-secondary` | 描边 | `height: 40px`；hover 描边转强调色 + `--color-primary-subtle` 浅底、active `scale(.98)`、disabled `opacity .45` | `--line-strong` |
 | `.btn-ghost` | 无框 | hover 转 `--ink` + `--surface-2`、active `scale(.98)`、disabled `opacity .45` | `--muted` |
 | `.surface` / `.surface-hover` | 卡片 / 行 | hover 换 `--surface-2` 与 `--line-strong` | `--radius-xs` |
-| `.overlay` | 吸顶条 / 浮层 | — | `--color-overlay` |
-| `.chip` | 药丸 | hover 转强调色描边与文字、active `scale(.98)` | `--radius-pill` |
+| `.overlay` | 吸顶条 / 浮层 | `--color-overlay` 亮暗都是**不透明色**（`#f6f5f1` / `#1B1E24`），不是半透明；带 `--shadow-pop`（暗色是真阴影）与 `--radius-lg` | `--color-overlay` |
+| `.chip` | 标签胶囊 | hover 转强调色描边与文字、active `scale(.98)`；圆角是 `--radius-xs`，**不是** `--radius-pill` | `--radius-xs` |
 | `.pressable` | 通用按下态 | active `scale(.98)`（200ms） | `--duration-fast` |
 | `.link-underline` | 单行链接 | hover / focus-visible 下划线 `scaleX(0→1)` | `--color-primary` |
 | `.indicator-bar`（含 `--lead`） | 导航 / 目录 / 面板选中项 | 当前项 `scaleY(0→1)`（300ms） | `--color-primary` |
@@ -589,16 +610,16 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 
 - 不用冷白或纯白画布，不用纯黑正文
 - 不用蓝紫科技配色、不用渐变、不用毛玻璃、不用发光、不用投影
-- 不用大圆角（只有 3 / 24 / 50 三档）
+- 不用无理由的大圆角：圆角档位是 `2 / 4 / 6 / 8 / 12 / 16 / 20 / 24px` + `9999` + `50%`，不许出现档外值
 - 不引入第二个强调色（金色高光已并入陶土橙）
 - 不再引入换色 / 换背景轴（v5.0 已移除该功能）
 
 ## 8. Responsive Behavior
 
-- **断点**：`896px` 为设计断点（§6.1）；`640 / 768 / 1024 / 1280` 沿用 Tailwind 既有断点（1280 起文章 / 课时页的侧栏目录展开）
+- **断点**：`896px` 为设计断点（§6.1）；`app/globals.css` 里是 `520 / 560 / 640 / 860 / 896 / 1023 / 1024 / 1100 / 1101 / 1280`，产物 CSS 另有 Tailwind 的 `768`（`md:` 档）与 `1536`（container 2xl）；1280 起文章 / 课时页的侧栏目录展开
 - **收拢策略**：896px 以下导航收进抽屉（300ms 滑入）；索引台账由网格降为单列；文章页侧栏目录折叠为可展开块
-- **触控目标**：控件高 40px；行内控件用 `padding` 扩到 24px 下限；不因动效收紧命中区
-- **阅读面**：正文窄栏（`--measure` 38em）在窄屏自然收缩为满宽
+- **触控目标**：控件高 40px；行内控件用 `padding` 扩到 24px 下限；不因动效收紧命中区。**页面级导航控件（分页）本轮例外提到 44px**（台账 §11.66），这不是全面达标 —— 44px AAA 线仍未达
+- **阅读面**：正文窄栏（`--measure` 42em）在窄屏自然收缩为满宽
 - **图片**：封面 `object-fit: cover`；文章索引行的封面预览钉在序号栏（`row-cover`），不跟手
 - **课程体系图版**：≥640px 用 SVG 编排图，<640px 换成同一份数据的 HTML 清单（SVG 缩到 360px 宽时字号会掉到 7px，那不是可读的图）
 
@@ -606,9 +627,9 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 
 给后续 AI 代理的最短提示（复制即可生成同风格界面）：
 
-- 画布 `#faf9f5`、正文 `#141413`、标题 `#000000`、唯一强调色 `#cc785c`、发丝线 `#ededea` / `#e4e3df`
-- 衬线标题（Newsreader + Noto Serif SC）／无衬线正文（Inter + Noto Sans SC）／等宽元信息（JetBrains Mono）
-- 圆角只有 `3 / 24 / 50%` 三档；**0 阴影**；层级一律用 1px 发丝线与留白表达
+- 画布 `#f6f5f1`、正文 `#161615`、标题 `#101010`、唯一强调色 `#c82217`（暗色 `#F0A095`）、发丝线 `#d6d4cd` / `#a9a7a0`；暗色画布 `#121418`、面层 `#1B1E24`
+- 标题族与正文族**同值**（`Georgia, 'Songti SC', 'Source Han Serif SC', 'Noto Serif SC', 'SimSun', serif`），分工靠字重与字号；界面用系统无衬线；元信息用 `Cascadia Code` 系等宽。**全本机族，零下载**
+- 圆角多档 `2 / 4 / 6 / 8 / 12 / 16 / 20 / 24px` + `9999` + `50%`；亮色 0 阴影、暗色 3 条面层阴影；层级一律用 1px 发丝线与留白表达
 - 动效只动 `transform / opacity / color`；时长 `200/300/400/500ms`（循环类 `800/1200ms`）；缓动 `ease` 或 `cubic-bezier(.16, 1, .3, 1)`
 - 可点元素必须三态齐全（hover / focus-visible / active），并优先复用基元：`.pressable`、`.link-underline`、`.indicator-bar`、`.stagger`、`.media-fade`、`.field-rule`、`[data-spotlight='row']`
 - 列表一律用台账行（`Ledger` / `LedgerRow`），不用封面卡：全站索引、相关文章、项目、标签都是同一种行语汇

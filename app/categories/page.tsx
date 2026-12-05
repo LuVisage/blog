@@ -48,13 +48,14 @@ export default function CategoriesPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '分类' }]}
         eyebrow="分类 — Categories"
         title="分类"
         lead="文章按栏目归档，每个分类下是一组连续的思考。"
         counter={`${categories.length} 个分类 · 覆盖 ${categorized} / ${allPosts.length} 篇`}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_240px] gap-12 lg:gap-16 items-start">
+      <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
         <div className="min-w-0">
           {categories.length > 0 ? (
             <div>

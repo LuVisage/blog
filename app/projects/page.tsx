@@ -16,6 +16,11 @@ export default function ProjectsPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[
+          { label: '首页', href: '/' },
+          { label: '关于', href: '/about' },
+          { label: '项目' },
+        ]}
         eyebrow="项目 — Projects"
         title="项目"
         lead="写过、用过、还在维护的东西。链接指向公开仓库。"

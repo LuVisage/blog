@@ -22,6 +22,7 @@ export function TagIndex({ posts, tags }: Props) {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '标签' }]}
         eyebrow="标签 — Tags"
         title="标签"
         lead="按主题归档的全部线索。篇数多的排在前面。"
@@ -29,7 +30,7 @@ export function TagIndex({ posts, tags }: Props) {
       />
 
       {tags.length > 0 ? (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_240px] gap-12 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
           <div className="min-w-0">
             {/* 与 /categories、/series 索引页同款的编号栏头（此前这里只有一枚 eyebrow，没有 h2）。
                 h2 不与 h1 同名：/categories 是「分类索引」、/series 是「系列索引」，这里同理。 */}

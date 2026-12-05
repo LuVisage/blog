@@ -7,6 +7,9 @@ interface EmptyStateProps {
   icon?: ReactNode
   title?: string
   description?: string
+  /** 标题层级。站内 7 处调用点上方都只有 PageMasthead 的 h1（各自的 h2 在兄弟分支里），
+   *  默认 h2 才不跳级；上方已有 h2 的新场景显式传 'h3'。 */
+  as?: 'h2' | 'h3'
   action?: {
     label: string
     href?: string
@@ -21,6 +24,7 @@ export function EmptyState({
   icon,
   title = '还没有内容',
   description = '期待更多精彩内容',
+  as: Heading = 'h2',
   action,
 }: EmptyStateProps) {
   let actionNode: ReactNode = null
@@ -53,7 +57,7 @@ export function EmptyState({
           </svg>
         )}
       </div>
-      <h3 className="heading-2 mb-3">{title}</h3>
+      <Heading className="heading-2 mb-3">{title}</Heading>
       <p className="body-sm mb-8 max-w-sm mx-auto">{description}</p>
       {actionNode}
       <FigurePlate

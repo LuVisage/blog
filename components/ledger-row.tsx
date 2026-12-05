@@ -39,12 +39,12 @@ export function LedgerRow({ href, external, ordinal, title, label, desc, meta, n
 
       <span className="min-w-0 block">
         {label && <span className="eyebrow block mb-1.5 row-title">{label}</span>}
-        <span className="heading-3 row-title block transition-colors group-hover:text-[var(--accent-text)]">
+        <span className="heading-3 row-title block break-words transition-colors group-hover:text-[var(--accent-text)]">
           {title}
         </span>
         {/* 不能加 block：产物 CSS 里 .block 排在 .line-clamp-2 之后，
             display:block 会盖掉 -webkit-box，两行截断直接失效。 */}
-        {desc && <span className="body-sm line-clamp-2 mt-1.5">{desc}</span>}
+        {desc && <span className="body-sm line-clamp-2 break-words mt-1.5">{desc}</span>}
       </span>
 
       <span className="flex-shrink-0 self-center flex items-center justify-end gap-3 sm:gap-5">

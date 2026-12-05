@@ -46,6 +46,11 @@ export function CourseOverview({ course, eyebrow, title, lead, counter, notes }:
   return (
     <div className="py-12 sm:py-16">
       <PageMasthead
+        breadcrumb={[
+          { label: '首页', href: '/' },
+          { label: '教程', href: '/learn' },
+          { label: title },
+        ]}
         eyebrow={eyebrow}
         title={title}
         lead={lead}

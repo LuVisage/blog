@@ -21,6 +21,11 @@ export default function NowPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[
+          { label: '首页', href: '/' },
+          { label: '关于', href: '/about' },
+          { label: '现在' },
+        ]}
         eyebrow="NOW · 近况"
         title="现在在做什么"
         lead="一页简短的近况快照。比「关于」更新鲜，比文章更随意。"

@@ -24,6 +24,7 @@ export default function UsesPage() {
   return (
     <div className="slash-page">
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '用什么做的' }]}
         eyebrow="USES · 工具"
         title="用什么做的"
         lead="这个站点从内容、样式到发布的完整技术栈。"

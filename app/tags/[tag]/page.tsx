@@ -37,6 +37,11 @@ export default async function TagPage({ params }: { params: PageParams }) {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[
+          { label: '首页', href: '/' },
+          { label: '标签', href: '/tags' },
+          { label: tag },
+        ]}
         eyebrow={`标签 / ${tag}`}
         title={`#${tag}`}
         lead={`${SITE.title} 上关于「${tag}」的全部文章。`}

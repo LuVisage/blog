@@ -34,6 +34,11 @@ export default async function CategoryPage({ params }: { params: PageParams }) {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[
+          { label: '首页', href: '/' },
+          { label: '分类', href: '/categories' },
+          { label: category },
+        ]}
         eyebrow={`分类 / ${category}`}
         title={category}
         lead={`${SITE.title} 上「${category}」分类下的全部文章。`}

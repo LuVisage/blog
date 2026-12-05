@@ -28,6 +28,7 @@ export default function SubscribePage() {
   return (
     <div className="slash-page">
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '订阅' }]}
         eyebrow="SUBSCRIBE · 订阅"
         title="订阅更新"
         lead="把地址加进任意阅读器，新文章会自己来找你。"

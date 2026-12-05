@@ -2956,3 +2956,62 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - `public/sitemap.xml` 仍被 prebuild 刷新 lastmod（既有副作用）。
 - 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
 - CRLF 归一：SPEC_LEDGER.md。
+
+## 11.67 导航补完、列表维度收口与文档同步（批次 82 · 批 D = 诊断方案 P2 剩余 11 项 + 文档收口）
+
+- 作者原话（任务书）：「开批 D，把诊断方案里剩下的 P2 项落地，改完照旧跑 check 和 build。」并就四处口径拍板：P2-1 首页 `slice` 6 → 3；P2-5 保持现状只补台账；P2-14 本批做全站；文档同步本批一起收口。
+- 范围：P2-1、P2-3、P2-4、P2-7…P2-14（P2-2 / P2-6 已在批 C 落地，P2-9 的归档行部分也已在批 C 落地）；`DESIGN.md` B 区同步 + 新增 §5.6 + §6 三行；`SPEC_LEDGER.tokens.json` 按代码事实重写。`content/`、`proxy/`、`lib/` 均未动。
+- P2-1 首页 01 区块 `slice(0, 6)` → `slice(0, 3)`：此前 6 篇恰好等于全站，与 `/posts` 两页内容完全重复（D-01）。smeta 的篇数同步改成实际渲染条数（`03 篇`），不再显示全站 6 篇。
+- P2-3 抽屉遮罩移出 Tab 序列：`<div role="button" tabIndex={0} aria-label="关闭导航菜单">` → `<div aria-hidden="true" onClick>`。它没有可见文字也没有 affordance，键盘用户此前会停在一块看不见的全屏区域上（D-03）。关闭走 Esc（header 已有全局监听）与点遮罩；抽屉链接本身成环。
+- P2-4 页脚栏目补 `/categories` + `/bookmarks`（`/series` 已在）：`SITE_SECTIONS` 7 → 9 项（D-04）。
+- P2-5 `/projects` `/friends` `/now` 的 IA：**站主裁定保持现状** —— 三页已是 canonical → `/about/` 的深链壳（旧链接与站外引用照旧可用），本批不改代码，只在此登记 IA 决策已收口。
+- P2-7 索引页两栏改显式类：`app/globals.css` 的 `#main-content [class*="grid-cols-[minmax(0,1fr)_240px]"]` → `#main-content .index-grid`，6 处调用点（`/posts`、`/posts/page/[page]`、`/categories`、`/series`、`/tags`、`/learn`）把 `lg:grid-cols-[minmax(0,1fr)_240px]` 换成 `index-grid`。类名写 240、实际渲染 320 的 80px 误读消除（D-37）；右栏仍是 `--layout-side` 320px，<1024px 仍单列。
+- P2-8 日历格子 `hover:scale-150` → `hover:scale-125`：13px 格单侧溢出 1.63px < 3px 间隙；≤896px 的 24px 格溢出 3.00px < 4px 间隙（D-51）。两档实测都不再压邻格。
+- P2-9 窄屏断词：`ledger-row` 标题与描述补 `break-words`；`.a-ser` 补 `overflow-wrap: anywhere`（同区块 `.a-tags` 早有）（D-52）。
+- P2-10 `.heading-1` 补 `overflow-wrap: anywhere`：保住标签详情页 `#` 前缀的视觉签名，只治溢出。`text-wrap: balance` 只平衡不防溢出，`#DeepSeek Harness` 在 320px 下 34px 字号单行已接近 280px 上限（D-53）。
+- P2-11 归档月份列令牌化：`md:grid-cols-[92px_…]` → `md:grid-cols-[var(--archive-month-col)_…]`（新令牌 `--archive-month-col: 92px`）；`md:top-[90px]` → `md:top-[calc(var(--nav-h)+var(--nav-rule)+23px)]`，吸顶偏移与页头盒高（`--nav-h` + `--nav-rule` 双规底边）同源（D-54）。64 + 3 + 23 = 90px，**数值与改前完全相同**，只是不再写死。实测 computed top = 90px、列宽 92px。
+- P2-12 归档日历 section 加 `allPosts.length > 0` 守卫：零文章时不再留一个只有栏头、下面什么都没有的「写作日历」区块（D-43）。**零文章分支只做了源码走查，未做运行时验证** —— 方案明确禁止为此动 `content/`。
+- P2-13 `EmptyState` 加可选 `as?: 'h2' | 'h3'`（默认 `h2`）：站内 **7** 处调用点上方都只有 `PageMasthead` 的 h1（各自的 h2 在兄弟分支里），默认 h2 才不跳级（D-44）。运行时验证走 `/bookmarks` 的空收藏夹分支（真路径），标题层级实测 `H1 → H2`、无 H3。
+- P2-14 全站面包屑：新增 `components/breadcrumb.tsx`（`<nav aria-label="面包屑" data-pagefind-ignore>` + `<ol>`，末项 `aria-current="page"` 不带 href）；`PageMasthead` 追加可选 `breadcrumb` prop，渲染在规线条之上；**21 处调用点全部传入**（产物级扫描：330 张 HTML 里 53 张带 masthead，53 张都有面包屑）。与方案的偏差：面包屑渲染在 `<header>` 内部作为首子元素，而不是插在 `PageMasthead` 之前 —— 视觉顺序相同（都在规线条之上），但保持 `<header>` 为根元素，不改动既有 CSS 选择器的命中面。**`data-pagefind-ignore` 是必需的**：面包屑在 `<main data-pagefind-body>` 里，不排除会把「首页 / 分类 / …」灌进搜索索引。
+- 文档同步（方案 §3.2 / §3.3，本批收口）：
+  - `DESIGN.md`：frontmatter v8.0.0 → v9.0.0、日期 2026-12-05；§1 三支柱；§2.1 亮色表全表按 `:root` 重写；§2.2 暗色按 `.dark` 重写；§3 字体族（外链四族早已下线，全本机族）；§3.1 现行字阶 display 154 / h1 62 / h2 38 —— 方案表里没列这三处，但代码与文档不符，一并改了；§4 容器 1400px 与 10 个实际断点；§5 圆角多档与阴影亮 0 暗 3；§5.4 形状条标注「已被后续轮次覆写」；§6 三行（`.btn-secondary` 补 `height: 40px`、`.overlay` 补不透明与 `--shadow-pop`、`.chip` 圆角是 `--radius-xs` 不是 pill）；§7 Don't；§8 触控（补分页 44px 例外）与 measure 42em；§9 Agent Prompt Guide 三条全部对齐代码；新增 §5.6「阅读秩序与可见性」。
+  - `SPEC_LEDGER.tokens.json`：整体重写（此前整体过期，D-61）。`colors` 从 `app/globals.css` 机械导出 **74** 个唯一字面量（评审查出我第一版写的 75 个里有一个 `#6e6c66` 只存在于注释「旧 #6e6c66 在新面上只有 4.37」—— 那是已废弃的历史值，已删）；`font_sizes_px` 补 154 / 62 / 38；`radii_px` 改 8 档 + 9999 + 50%；`shadows` 写明亮色 0 条（全是 inset 发丝线）与暗色 3 条真值；`durations_ms` 补 0（与 `scripts/ui-discipline.mjs` 的 `ALLOW_MS` 逐字一致）；`breakpoints_px` 改 12 个（`globals.css` 的 10 个 + 产物 CSS 里 Tailwind 的 768 / 1536）；`font_families` 合并同值的 title / serif 后 4 条；`notes` 三项按代码事实重写（20 个 @keyframes、`--archive-month-col`、`.index-grid` 等）。
+- 闸门基线（改动后）：`npm run check:ui` 扫 **128** 个源文件（+1 = `components/breadcrumb.tsx`）· 20 个 @keyframes · 时长 10 / 缓动 116 / 属性 157 / 语汇 17 / 颜色 105 / 动画引用 20 / 工具类 **77**（+1）· 违规 0 处 0 类；`npm run check` rc=0（check-batchD.log）；`npm run build` rc=0，Pagefind 索引 **329** 页（与批 C 相同 —— 面包屑没有新增页面），产物审计通过（build-batchD.log）。
+- 实机验证（`ui-concepts/verify/batchD-verify.mjs`，日志 `batchD-verify.log`，rc=0 全绿，19 条断言）：
+  - P2-1：首页 01 区块 3 行，smeta 实得「LATEST · 最新 03 篇 · 日期倒序 · 全部 →」（评审建议加「最新」二字，避免「03 篇」被读成全站总数；hero 侧栏的「全部 06 篇」仍用全站数）。
+  - P2-3：遮罩 `aria-hidden="true"`、无 role、`tabIndex -1`；连按 12 次 Tab 焦点从未落到遮罩上；Esc 仍能关抽屉。
+  - P2-4：页脚 9 个栏目全在，缺 0。
+  - P2-7：1440px 实得 `968px 320px`、旧 240px 类名 0 命中；1023px 单列。
+  - P2-8：两档 `matrix(1.25, 0, 0, 1.25, 0, 0)`，溢出 1.63px / 3.00px 分别小于间隙 3.00px / 4.00px。
+  - P2-9：`overflow-wrap` 实得标题与描述 `break-word`、`.a-ser` `anywhere`。
+  - P2-10：320px 下 `#DeepSeek Harness` 的 h1 `scrollWidth 288 = clientWidth 288`，文档无横向溢出。
+  - P2-11：月份列 `92px 1204px`，吸顶 computed `top: 90px`。
+  - P2-13：`/bookmarks` 空态标题层级 `H1 → H2`，无 H3。
+  - P2-14：53 / 53 覆盖；三页结构（2 级 / 3 级 / 3 级，末项 `aria-current="page"`，面包屑底边在规线条之上）；pagefind 索引正文 539 / 1113 / 459 字，均不含「首页」。
+- 如实记录的失败（首跑）：
+  - pagefind 判据首跑 FAIL：我用「全站搜『首页』= 0 命中」当判据，实测 2 条命中。查明来自 `/404/` 与 `/404.html` —— 那两页正文里本来就有「回到首页」按钮与栏目清单，与面包屑无关；面包屑本身确实被 `data-pagefind-ignore` 排除了。判据改为「逐页取 pagefind 索引正文，确认不含面包屑标签」，重跑通过。**判据错在我，不是实现错**，但首跑 FAIL 照实记。
+- 评审（只读）结论与处理：
+  - **代码侧 11 项改动零缺陷**：21 处面包屑逐个核过层级与 href（详情页用解码后的 category / tag / series，`/posts/page/[page]` 用 `第 ${current} 页`，course-overview 用课程名）；href 不带 `/blog` 前缀由 `next/link` 自动补，产物实测六个中间层 href 全部命中真实路由；面包屑放在 `<header>` 内部无 CSS 命中面风险（`globals.css` 里针对 `header` 的选择器只有 print 那一条）；`data-pagefind-ignore` 生效（评审解压 `out/pagefind/fragment/*.pf_fragment` 复核：53 张带 masthead 的页面无一张的索引里出现「首页」）；`EmptyState` 默认 h2 在 7 处调用点 + `PostList` 的四条复用路径上全部安全，不会出现两个同级 h2；`.index-grid` 与原属性选择器特异性等价 (1,0,1)；P2-11 两个 Tailwind 任意值在产物 CSS 里都真生成（Tailwind 自动给 `calc` 的 `+` 补了空格，源码里无空格写法不会被浏览器丢弃）。
+  - **6 条「必须修复」全部是文档把历史值当现行值**（这批改动的目的就是消除历史值，结果又写进了历史值），已全部修掉：
+    1. `SPEC_LEDGER.tokens.json` 的 `notes.baseline[1]` 行距 / 字距写成 `tight 1.15 / snug 1.25 / heading -0.015em`，现行是 `1.08 / 1.2 / -0.02em`（已核 `globals.css` 的 `--leading-*` / `--tracking-*`）。
+    2. `DESIGN.md` §3.1 三档行高同错（1.15 / 1.25 / 1.25 → 1.08 / 1.2 / 1.2），且 display 行写「首页刊头」——`.display` 在全仓 0 引用点，首页刊头实际是 `.hero-h1`（clamp(58px, 9.5vw, 128px) / 1.08 / 900），已按事实改写。
+    3. `colors` 里的 `#6e6c66` 只存在于 `globals.css:31` 的注释（已废弃的旧值），已从 75 删到 74。
+    4. 断点漏了产物 CSS 里的 Tailwind 两档：`768`（`md:` 档 —— 本轮归档月份列的 `md:sticky` 正落在这一档）与 `1536`（container 2xl）。`breakpoints_px` 与 `DESIGN.md` §4 / §8 都改成 12 个并注明来源。
+    5. `DESIGN.md` 同一节自相矛盾：新增的「字重轴（历史）」说 `fontwt.mjs` 已无对象，下一行仍写「`fontwt.mjs` 常驻闸守卫」，后者已改成历史注记。
+    6. 「8 处 EmptyState」实际是 7 处（`DESIGN.md` §5.6、`SPEC_LEDGER.md`、组件注释三处都写 8），已统一改 7。
+  - **采纳的建议**：P2-11 的吸顶算式补上 `--nav-rule`（`calc(var(--nav-h)+var(--nav-rule)+23px)`，64+3+23 仍等于 90px，数值不变但真正与页头盒高同源 —— 评审指出 `globals.css` 的注释明确要求吸顶元件加 `--nav-rule`，我第一版只做到一半）；P2-1 的 smeta 加「最新」二字。
+  - **实测排除了两条疑虑**：`.heading-1` 的 `text-wrap: balance` + `overflow-wrap: anywhere` 组合在 320px 下**没有**词内断行（`#DeepSeek Harness` 断在空格：DeepSeek 一行、Harness 一行），保留 `anywhere`；首页确认 0 面包屑、0 masthead（首页用 `.hero-h1` 刊头），所以 53 张页面的首屏构图变化不影响首页的 ZM 首屏密度契约。
+  - **未采纳并记理由**：课时页（267 张）补面包屑（`lesson-view.tsx` 有自己的「教程目录」回链，属另一套导航结构，超出 P2-14 的 PageMasthead 范围）；三个详情页的回链 / chip 行补 `data-pagefind-ignore`（批 D 之前就有的存量，评审建议一并标，本批未扩范围）；`aria-label` 改「面包屑导航」（纯偏好）；`.gitignore` 补 `assets/`（48MB 未跟踪目录，`git add -A` 会误吞 —— 属仓库卫生，不在 P2 范围，留给站主定）。
+- 遗留（如实记）：
+  - `app/archive/page.tsx` 的 `yearIdx` 未使用变量 warning 是批 B 起就有的存量（批 B / 批 C 日志里同一条，只是行号从 55 移到 60），本批未动。
+  - P2-12 的零文章分支仍只有源码走查。
+  - `components/tag-index.tsx` 的 `href={`/tags/${tag}`}` 仍未 URL 编码（与批 B 已编码的四处并存，浏览器兜底可用）。
+  - `app/learn/page.tsx` 与 `components/learn/course-overview.tsx` 仍有硬编码的 `md:grid-cols-[92px_minmax(0,1fr)]`（语义是课程标签列，与归档月份列不同，未抽令牌）。
+  - 课时页没有面包屑（见评审未采纳项）。
+  - 三个详情页的回链 / chip 行仍进 pagefind 索引（搜「全部标签」会命中 26 个页面）。
+  - 面包屑与详情页 eyebrow（批 C 改的 `分类 / AI Agent`）在同页是两条相近的层级线索，是否收掉其一留给站主定。
+  - 面包屑的 `mb-4` 让 53 张 masthead 页的 2px 墨线整体下移约 28px（首页不受影响）。
+  - 44px 仍只有分页一处例外，其余 229 处 24~44px 存量未动（既定决策）。
+  - `public/sitemap.xml` 仍被 prebuild 刷新 lastmod（既有副作用）。
+- 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
+- CRLF 归一：SPEC_LEDGER.md。

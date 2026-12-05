@@ -62,13 +62,14 @@ export default function LearnPage() {
   return (
     <div className="py-12 sm:py-16">
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '教程' }]}
         eyebrow="Learn / 交互教程"
         title="跟着做完的教程"
         lead="这里放的是我自己按天推进过的学习计划，改成了可以打卡的网页版：一课一天，读完做勾选，进度留在你自己的浏览器里。"
         counter={`${courses.length} 门课 · ${totalLessons} 课 · ${totalMinutes} 分钟`}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_240px] gap-12 lg:gap-16 items-start">
+      <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
         <div className="min-w-0">
           <section className="mb-14" style={{ borderTop: '2px solid var(--rule)', paddingTop: 'var(--space-20)' }}>
             <h2 className="section-title mb-3">推荐学习路径</h2>

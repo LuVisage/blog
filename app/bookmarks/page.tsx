@@ -22,6 +22,7 @@ export default function BookmarksPage() {
   return (
     <div className="slash-page">
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '收藏夹' }]}
         eyebrow="BOOKMARKS · 本机"
         title="收藏夹"
         lead="把想再读一遍的文章留在这里。不需要账号，也不会同步到别的设备。"

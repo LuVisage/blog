@@ -29,13 +29,14 @@ export default function SeriesPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '系列' }]}
         eyebrow="系列 — Series"
         title="系列"
         lead="把同一个主题拆成多篇文章写完整，按顺序读效果最好。"
         counter={`${series.length} 个系列 · ${total} 篇文章`}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_240px] gap-12 lg:gap-16 items-start">
+      <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
         <div className="min-w-0">
           {series.length > 0 ? (
             <div>

@@ -22,13 +22,14 @@ export default function PostsPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '文章' }]}
         eyebrow="文章 — Writing"
         title="全部文章"
         lead="按发布时间倒序排列，翻页继续往下读。"
         counter={`${all.length} 篇 · 最近 ${all[0]?.date.slice(0, 10) ?? '—'}`}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_240px] gap-12 lg:gap-16 items-start">
+      <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
         <div className="min-w-0">
           <PostList posts={posts} />
           <Pagination current={1} total={totalPages} />

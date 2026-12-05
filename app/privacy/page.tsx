@@ -12,6 +12,7 @@ export default function PrivacyPage() {
   return (
     <div>
       <PageMasthead
+        breadcrumb={[{ label: '首页', href: '/' }, { label: '隐私政策' }]}
         eyebrow="条款 — Privacy"
         title="隐私政策"
         lead="这个站点会记录什么、不会记录什么。"

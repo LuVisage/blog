@@ -129,7 +129,7 @@ export function PostsCalendar({ posts }: Props) {
                       key={key}
                       href={`/posts/${only.slug}`}
                       style={cellStyle}
-                      className="block transition-transform hover:scale-150 hover:z-10 relative"
+                      className="block transition-transform hover:scale-125 hover:z-10 relative"
                       aria-label={labelOf(day, dayPosts)}
                       {...events}
                     />
@@ -140,7 +140,7 @@ export function PostsCalendar({ posts }: Props) {
                   <div
                     key={key}
                     style={cellStyle}
-                    className={`transition-transform relative ${hasPost ? 'hover:scale-150 hover:z-10' : ''}`}
+                    className={`transition-transform relative ${hasPost ? 'hover:scale-125 hover:z-10' : ''}`}
                     title={hasPost ? undefined : format(day, 'M月d日', { locale: zhCN })}
                     {...(hasPost ? events : {})}
                   >
