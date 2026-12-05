@@ -45,3 +45,10 @@ tsconfig.tsbuildinfo
 # 构建缓存改名让位的备份（构建时环境批量删除保护所致）
 .next.bak.*/
 out.bak.*/
+# 连字符命名的备份目录（.next.bak-polish / out.bak-polish）不被上面两条命中
+.next.bak-*/
+out.bak-*/
+
+# 本机素材与落到仓库根的验证日志：assets/ 约 48MB，git add -A 会误吞
+assets/
+batchB-verify.log
