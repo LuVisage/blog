@@ -87,8 +87,8 @@ export default function ArchivePage() {
                               {format(parseISO(post.date), 'M/d', { locale: zhCN })}
                             </time>
                             <span
-                              className="font-serif font-bold row-title transition-colors group-hover:text-[var(--accent-text)] tint-ink"
-                              style={{ fontSize: 17, lineHeight: 1.45 }}
+                              className="font-serif font-bold row-title break-words transition-colors group-hover:text-[var(--accent-text)] tint-ink"
+                              style={{ fontSize: 'var(--text-h4)', lineHeight: 1.45 }}
                             >
                               {post.title}
                             </span>

@@ -27,6 +27,9 @@ export default function CategoriesPage() {
   const categories = getAllCategories()
   const allPosts = getAllPosts()
   const series = getAllSeries()
+  // 分类只覆盖有 category 的文章：说「6 篇文章」会和下方各分类 meta 的合计对不上，
+  // 说「覆盖 4 / 6 篇」两个事实都在。
+  const categorized = allPosts.filter((post) => post.category).length
 
   const latestByCategory = new Map<string, string>()
   allPosts.forEach((post) => {
@@ -48,7 +51,7 @@ export default function CategoriesPage() {
         eyebrow="分类 — Categories"
         title="分类"
         lead="文章按栏目归档，每个分类下是一组连续的思考。"
-        counter={`${categories.length} 个分类 · ${allPosts.length} 篇文章`}
+        counter={`${categories.length} 个分类 · 覆盖 ${categorized} / ${allPosts.length} 篇`}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_240px] gap-12 lg:gap-16 items-start">

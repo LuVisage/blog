@@ -172,6 +172,11 @@
   --measure: 42em;
   --bp-md: 896px;
   --nav-h: 64px;
+  /* 页头盒高 = --nav-h + 这条双规底边（header.tsx 内层 64px + .apple-nav 的 3px double），
+     任何要落在页头之下的吸顶/固定元件都必须加这一项，否则被底边压住 3px。 */
+  --nav-rule: 3px;
+  /* 章节条自身高度（chapter-bar.tsx 的 py-2.5 + 一行 text-sm + chip）。 */
+  --chapter-bar-h: 52px;
   --layout-side: 320px;
   --layout-gap: 48px;
   --pad: 48px;
@@ -311,7 +316,12 @@
   html {
     background: var(--canvas);
     scroll-behavior: smooth;
-    scroll-padding-top: var(--space-96);
+    /* 锚点补偿必须 ≥ 吸顶元件底边，否则跳转后标题被压住。
+       <1280px 有章节条（页头 67 + 章节条 52 = 119px），≥1280px 只剩页头。 */
+    scroll-padding-top: calc(var(--nav-h) + var(--nav-rule) + var(--chapter-bar-h) + 16px);
+  }
+  @media (min-width: 1280px) {
+    html { scroll-padding-top: calc(var(--nav-h) + var(--nav-rule) + 24px); }
   }
 
   body {
@@ -871,6 +881,26 @@ html, body { overflow-x: clip; }
   padding-top: var(--space-48);
 }
 
+/* 语言标签由 mdx-components 的 pre 映射在构建期渲染（.code-lang），
+   无 JS / 打印时也在，48px 顶带因此不再是死空间。
+   figure 的定位由 CSS 兜住：此前靠 CodeBlockEnhancer 在运行时写行内 position。 */
+.prose figure[data-rehype-pretty-code-figure] { position: relative; }
+.code-lang {
+  position: absolute;
+  top: var(--space-8);
+  left: var(--space-12);
+  z-index: 10;
+  padding: 2px var(--space-8);
+  background: var(--demo-chip);
+  color: var(--demo-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
 :is(.prose, .lead-md) code:not(pre code) {
   padding: 2px var(--space-8);
   border-radius: var(--radius-xs);
@@ -966,7 +996,6 @@ img[data-zoomable].is-zoomable:focus-visible {
   background: var(--canvas);
   animation: themeOverlayIn var(--duration-slow) var(--ease) forwards;
 }
-.theme-transition-overlay[data-theme='light'] { background: var(--canvas); }
 .theme-transition-overlay.reverse { animation: themeOverlayOut var(--duration-slow) var(--ease) forwards; }
 
 @keyframes themeOverlayIn {
@@ -1007,6 +1036,10 @@ img[data-zoomable].is-zoomable:focus-visible {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+/* Tailwind 的 animate-spin 默认是 1s linear infinite，两个值都不在站内档位；
+   而 ui-discipline 的 R8 只认 transition|duration|ease 前缀，对 animate-* 整类失明。
+   在这里给它同名定义，工具类就落回站内语汇（1200ms 档 + --ease）。 */
+.animate-spin { animation: rotate 1200ms var(--ease) infinite; }
 
 /* A 巨字逐行升起：hero 标题的入场。 */
 @keyframes riseIn {
@@ -1301,7 +1334,8 @@ figure[data-rehype-pretty-code-figure]:hover {
 
 .chapter-bar {
   position: sticky;
-  top: 70px;
+  /* 落在页头双规底边之下：写死 70px 会与 --nav-h 脱钩，页头一改就错。 */
+  top: calc(var(--nav-h) + var(--nav-rule));
   z-index: 30;
   background: var(--overlay);
   border-bottom: 1px solid var(--line-strong);
@@ -1415,8 +1449,10 @@ figure[data-rehype-pretty-code-figure]:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 40px;
+  /* 44px：分页是页面级导航控件（不是行内次要维度），只有 4 个控件，成本极低 ——
+     项目既定决策「44px 本轮不动」在这里开第一个例外（§11.66）。 */
+  min-width: 44px;
+  height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-xs);
@@ -1436,7 +1472,7 @@ figure[data-rehype-pretty-code-figure]:hover {
   cursor: default;
 }
 .apple-pagination__item[aria-disabled='true'] { cursor: default; opacity: 0.4; }
-.apple-pagination__ellipsis { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 40px; color: var(--muted); }
+.apple-pagination__ellipsis { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 44px; color: var(--muted); }
 
 .apple-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .apple-filter {
@@ -1454,6 +1490,9 @@ figure[data-rehype-pretty-code-figure]:hover {
   transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
 }
 .apple-filter:hover { border-color: var(--color-primary); color: var(--accent-text); }
+/* 零命中档位禁用：opacity 与 color 都在可动画属性白名单内，不涉及 transition 变更。 */
+.apple-filter:disabled { opacity: 0.4; cursor: default; }
+.apple-filter:disabled:hover { border-color: var(--line); color: var(--muted); }
 .apple-filter[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--canvas); }
 .apple-mark { background: var(--color-primary-subtle); color: var(--accent-text); border-radius: var(--radius-xs); padding: 0 2px; }
 
@@ -1668,7 +1707,10 @@ figure[data-rehype-pretty-code-figure]:hover {
 /* ── 21. 阅读进度 / 跨文档视图过渡 ──────────────────────────────────────── */
 .reading-progress {
   position: fixed;
-  top: 0;
+  /* 这条固定在 <main>（relative z-10）里，z-index 被关在 main 的层叠上下文内，
+     永远盖不过根层叠上下文里 z-50 的不透明页头 —— 调大 z-index 是错的修法。
+     唯一能看见的位置是页头底边之下。 */
+  top: calc(var(--nav-h) + var(--nav-rule));
   left: 0;
   right: 0;
   height: 3px;
@@ -2127,6 +2169,11 @@ figure[data-rehype-pretty-code-figure]:hover {
   text-transform: uppercase;
   color: var(--ink);
 }
+/* 分类是行内维度：可点时与系列/标签一样是 Link；无分类时的兜底态必须弱化，
+   不能与真实分类同款（否则「未归类」看起来也是一个分类）。 */
+.a-cat:not(a) { color: var(--muted); font-weight: 500; }
+a.a-cat { transition: color var(--duration-fast) var(--ease); }
+a.a-cat:hover { color: var(--accent-text); }
 .a-ser { font-family: var(--font-mono); font-size: 11px; color: var(--accent-text); }
 .a-tags { font-size: 12px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
 .a-tags a { color: var(--muted); transition: color var(--duration-fast) var(--ease); }
@@ -2607,6 +2654,8 @@ figure[data-rehype-pretty-code-figure]:hover {
   header, footer, .chapter-bar,
   .toc, .index-rail, .back-to-top, .btn-primary, .btn-secondary, .btn-ghost,
   .apple-filters, .apple-pagination, .reading-progress, .heading-anchor,
+  /* 复制按钮是运行时注入的，没有 data-js-only，缺了这条会印在每页代码块右上角。 */
+  .code-copy,
   .darkband, .hero-side, .plate, .hero-photo, .hero-creed::after, [data-js-only] { display: none !important; }
   ol > .arow, .week ul > .day, .ser-list > li, .focus > li,
   .feeds > .feed, .ptags > *, .psub-feeds > * { animation: none !important; }

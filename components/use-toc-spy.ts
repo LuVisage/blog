@@ -17,8 +17,14 @@ export interface TocSnapshot {
 
 const EMPTY: TocSnapshot = { headings: [], activeId: '', progress: 0 }
 
-// 标题顶边越过视口上方 120px 即「已进入阅读区」，最后越线者为当前章节；阈值取在页头下方。
-const ACTIVE_LINE = 120
+// 标题顶边越过视口上方这条线即「已进入阅读区」，最后越线者为当前章节。
+// 这条线必须同时满足两个方向，缺一个就会出回归：
+//   1. ≥ 吸顶元件底边（<1280px 章节条底边 ≈ --nav-h 64 + --nav-rule 3 + 章节条 52 = 119），
+//      否则被压住的标题永远判不出「已进入」；
+//   2. ≥ html { scroll-padding-top }（<1280px 为 135px），否则 scrollIntoView 的落点
+//      落在判定线之下 —— 点目录跳过去，当前章节却不跟着高亮（改前 96 ≤ 120 是自洽的）。
+// 改这条常量时同步改 globals.css 的 html { scroll-padding-top }，两者同源。
+const ACTIVE_LINE = 140
 
 // 模块级单例：文章页侧栏与移动端两份目录只是订阅者，状态一份、监听一份、rAF 一份。
 let snapshot: TocSnapshot = EMPTY

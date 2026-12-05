@@ -6,19 +6,29 @@ import { format, parseISO } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 import { IconArrowRight, IconBookmark, IconX } from '@tabler/icons-react'
 import { EmptyState } from '@/components/ui/empty-state'
-import { readBookmarks, removeBookmark, subscribeBookmarks } from '@/lib/bookmarks'
+import { isStorageAvailable, readBookmarks, removeBookmark, subscribeBookmarks } from '@/lib/bookmarks'
 import type { PostMeta } from '@/lib/posts'
 
 export function BookmarksList({ posts }: { posts: PostMeta[] }) {
   // 收藏只存在本机 localStorage：SSR 首帧不能假装知道内容，先渲染读取态，
   // 挂载后同步一次，此后同页事件与跨标签页 storage 事件都走同一入口。
   const [ready, setReady] = useState(false)
+  const [available, setAvailable] = useState(true)
   const [items, setItems] = useState<PostMeta[]>([])
   const listRef = useRef<HTMLUListElement>(null)
   const emptyRef = useRef<HTMLDivElement>(null)
   const pendingFocus = useRef<string | 'empty' | null>(null)
 
   useEffect(() => {
+    // 与文章页的收藏按钮共用同一个判据：存储不可用时本页不能继续讲
+    // 「按钮会把文章存进当前浏览器」——那句话在这种情况下是假的。
+    const works = isStorageAvailable()
+    setAvailable(works)
+    if (!works) {
+      setReady(true)
+      return
+    }
+
     const sync = () => {
       const bySlug = new Map(posts.map((post) => [post.slug, post]))
       setItems(
@@ -67,6 +77,18 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
           </p>
         </noscript>
       </>
+    )
+  }
+
+  if (!available) {
+    return (
+      <div ref={emptyRef}>
+        <EmptyState
+          icon={<IconBookmark size={36} strokeWidth={1.5} style={{ color: 'var(--accent-text)' }} />}
+          title="收藏夹不可用"
+          description="当前浏览器禁用了本地存储，收藏夹读不出来；文章页的「收藏」按钮也会显示为不可用。"
+        />
+      </div>
     )
   }
 

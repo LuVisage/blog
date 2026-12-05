@@ -89,8 +89,8 @@ function LessonHop({ course, lesson, direction }: { course: CourseId; lesson: Le
       href={lessonHref(course, lesson.slug)}
       className={
         back
-          ? 'group flex flex-col gap-2 py-5 sm:pr-8 sm:border-r border-t-[color:var(--line-strong)] border-b-[color:var(--line)] sm:border-r-[color:var(--line)]'
-          : 'group flex flex-col gap-2 py-5 sm:pl-8 sm:text-right border-t-[color:var(--line-strong)] border-b-[color:var(--line)]'
+          ? 'group flex flex-col gap-2 py-5 sm:pr-8 sm:border-r border-t border-t-[color:var(--line-strong)] border-b border-b-[color:var(--line)] sm:border-r-[color:var(--line)]'
+          : 'group flex flex-col gap-2 py-5 sm:pl-8 sm:text-right border-t border-t-[color:var(--line-strong)] border-b border-b-[color:var(--line)]'
       }
     >
       <span

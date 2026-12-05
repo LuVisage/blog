@@ -31,7 +31,13 @@ export function TagIndex({ posts, tags }: Props) {
       {tags.length > 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_240px] gap-12 lg:gap-16 items-start">
           <div className="min-w-0">
-            <div className="eyebrow mb-5">清单 · 按篇数</div>
+            {/* 与 /categories、/series 索引页同款的编号栏头（此前这里只有一枚 eyebrow，没有 h2）。
+                h2 不与 h1 同名：/categories 是「分类索引」、/series 是「系列索引」，这里同理。 */}
+            <div className="shead" style={{ flexWrap: 'wrap' }}>
+              <span className="snum" aria-hidden="true">01</span>
+              <h2>标签索引</h2>
+              <span className="smeta">{tags.length} 个标签 · 按篇数</span>
+            </div>
             <Ledger>
               {sorted.map(({ tag, count }, i) => (
                 <LedgerRow

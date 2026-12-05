@@ -85,6 +85,7 @@ export const NAV_LINKS = [
   { href: '/archive', label: '归档' },
   { href: '/categories', label: '分类' },
   { href: '/tags', label: '标签' },
+  { href: '/series', label: '系列' },
   { href: '/learn', label: '教程' },
   { href: '/about', label: '关于' },
 ] as const

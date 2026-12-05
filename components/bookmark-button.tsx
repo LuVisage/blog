@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { IconBookmark, IconBookmarkFilled } from '@tabler/icons-react'
-import { isBookmarked, subscribeBookmarks, toggleBookmark } from '@/lib/bookmarks'
+import { isBookmarked, isStorageAvailable, subscribeBookmarks, toggleBookmark } from '@/lib/bookmarks'
+import { useToast } from '@/components/ui/toast'
 
 /**
  * 收藏按钮只做一件事：把 slug 写进本机 localStorage。
@@ -13,18 +14,14 @@ export function BookmarkButton({ slug }: { slug: string }) {
   const [mounted, setMounted] = useState(false)
   const [available, setAvailable] = useState(true)
   const [saved, setSaved] = useState(false)
+  // 播报只在状态真的翻转后才有内容：挂载时不能播「已从收藏夹移除」。
+  const [announce, setAnnounce] = useState('')
+  const toast = useToast()
 
   useEffect(() => {
-    // Safari 无痕 / 企业策略会让 localStorage 直接抛异常：先写读一枚探针确认能用，
-    // 不能用就整体退成禁用态，而不是让按钮按下去静默失败。
-    let storageWorks = true
-    try {
-      const probe = '__baron_bookmark_probe__'
-      window.localStorage.setItem(probe, '1')
-      window.localStorage.removeItem(probe)
-    } catch {
-      storageWorks = false
-    }
+    // Safari 无痕 / 企业策略会让 localStorage 直接抛异常：探针确认不能用就整体退成禁用态，
+    // 而不是让按钮按下去静默失败。判据与 /bookmarks 共用 lib/bookmarks 的 isStorageAvailable。
+    const storageWorks = isStorageAvailable()
     setAvailable(storageWorks)
     setSaved(storageWorks && isBookmarked(slug))
     setMounted(true)
@@ -39,10 +36,17 @@ export function BookmarkButton({ slug }: { slug: string }) {
     // 回读一次本机存储确认真的落盘，否则退回禁用态，不留一个刷新后就消失的「已收藏」。
     if (isBookmarked(slug) !== next) {
       setAvailable(false)
+      toast?.({
+        label: '收藏',
+        title: '收藏失败',
+        description: '浏览器拒绝写入本地存储，收藏夹暂时不可用。',
+      })
       return
     }
     setSaved(next)
-  }, [slug])
+    // 双向播报：此前只有「已加入收藏夹」，取消收藏时读屏零反馈。
+    setAnnounce(next ? '已加入收藏夹' : '已从收藏夹移除')
+  }, [slug, toast])
 
   if (!mounted) {
     return (
@@ -89,7 +93,7 @@ export function BookmarkButton({ slug }: { slug: string }) {
         {saved ? '已收藏' : '收藏'}
       </button>
       <span className="sr-only" role="status" aria-live="polite">
-        {saved ? '已加入收藏夹' : ''}
+        {announce}
       </span>
     </>
   )

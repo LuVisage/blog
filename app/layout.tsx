@@ -95,7 +95,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             只有显式选过暗色才预置 .dark，避免亮色画布先闪一下墨色。 */}
         <script dangerouslySetInnerHTML={{ __html: `
           try {
-            const stored = localStorage.getItem('theme')
+            // 键名必须与 theme-provider.tsx 的 storageKey 一致，否则预置脚本读不到已选主题，
+            // 暗色用户会先闪一下亮色画布。
+            const stored = localStorage.getItem('luvisage-theme')
             const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
             const isDark = stored === 'dark' || (stored !== 'light' && systemDark)
             if (isDark) document.documentElement.classList.add('dark')

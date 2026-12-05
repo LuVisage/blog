@@ -190,44 +190,46 @@ export default async function PostPage({ params }: { params: PageParams }) {
                 <SubscribeCard bare />
               </section>
             </div>
+
+            {/* 全站上一篇 / 下一篇 —— 账本行，不是卡片。
+                与正文同轴：≥1280px 时正文左边缘在 344px（280 目录 + 64 间距），
+                文末三块必须跟它对齐，否则标题在 x=0、正文在 x=344、文末又跳回 x=0。 */}
+            <nav className="post-nav grid grid-cols-1 sm:grid-cols-2 mb-12" style={{ marginTop: 'var(--space-64)' }}>
+              {prev ? (
+                <Link
+                  href={`/posts/${prev.slug}`}
+                  className="post-nav__item group flex flex-col gap-2 py-5 sm:pr-8 sm:border-r border-t border-t-[color:var(--line-strong)] border-b border-b-[color:var(--line)] sm:border-r-[color:var(--line)]"
+                >
+                  <span className="caption flex items-center gap-1.5">
+                    <IconChevronLeft size={13} strokeWidth={2} /> 上一篇
+                  </span>
+                  <span className="heading-3 row-title transition-colors group-hover:text-[var(--accent-text)]">{prev.title}</span>
+                  <span className="post-nav__date">{format(parseISO(prev.date), 'yyyy.MM.dd', { locale: zhCN })}</span>
+                </Link>
+              ) : (
+                <div />
+              )}
+              <Link
+                href={next ? `/posts/${next.slug}` : '/posts'}
+                className="post-nav__item group flex flex-col items-end gap-2 py-5 text-right sm:pl-8 border-t border-t-[color:var(--line-strong)] border-b border-b-[color:var(--line)]"
+              >
+                <span className="caption flex items-center gap-1.5">
+                  {next ? '下一篇' : '返回列表'} <IconChevronRight size={13} strokeWidth={2} />
+                </span>
+                <span className="heading-3 max-w-full row-title transition-colors group-hover:text-[var(--accent-text)]">
+                  {next ? next.title : '查看更多文章'}
+                </span>
+                {next && <span className="post-nav__date">{format(parseISO(next.date), 'yyyy.MM.dd', { locale: zhCN })}</span>}
+              </Link>
+            </nav>
+
+            <RelatedPosts currentSlug={slug} />
+
+            <section className="mt-10 surface p-5 sm:p-7">
+              <GiscusComments />
+            </section>
           </div>
         </div>
-
-        {/* 全站上一篇 / 下一篇 —— 账本行，不是卡片 */}
-        <nav className="post-nav grid grid-cols-1 sm:grid-cols-2 mb-12" style={{ marginTop: 'var(--space-64)' }}>
-          {prev ? (
-            <Link
-              href={`/posts/${prev.slug}`}
-              className="post-nav__item group flex flex-col gap-2 py-5 sm:pr-8 sm:border-r border-t-[color:var(--line-strong)] border-b-[color:var(--line)] sm:border-r-[color:var(--line)]"
-            >
-              <span className="caption flex items-center gap-1.5">
-                <IconChevronLeft size={13} strokeWidth={2} /> 上一篇
-              </span>
-              <span className="heading-3 row-title transition-colors group-hover:text-[var(--accent-text)]">{prev.title}</span>
-              <span className="post-nav__date">{format(parseISO(prev.date), 'yyyy.MM.dd', { locale: zhCN })}</span>
-            </Link>
-          ) : (
-            <div />
-          )}
-          <Link
-            href={next ? `/posts/${next.slug}` : '/posts'}
-            className="post-nav__item group flex flex-col items-end gap-2 py-5 text-right sm:pl-8 border-t-[color:var(--line-strong)] border-b-[color:var(--line)]"
-          >
-            <span className="caption flex items-center gap-1.5">
-              {next ? '下一篇' : '返回列表'} <IconChevronRight size={13} strokeWidth={2} />
-            </span>
-            <span className="heading-3 max-w-full row-title transition-colors group-hover:text-[var(--accent-text)]">
-              {next ? next.title : '查看更多文章'}
-            </span>
-            {next && <span className="post-nav__date">{format(parseISO(next.date), 'yyyy.MM.dd', { locale: zhCN })}</span>}
-          </Link>
-        </nav>
-
-        <RelatedPosts currentSlug={slug} />
-
-        <section className="mt-10 surface p-5 sm:p-7">
-          <GiscusComments />
-        </section>
       </article>
     </>
   )

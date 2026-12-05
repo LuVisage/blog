@@ -22,9 +22,14 @@ const config = [
       '.playwright-mcp/**',
       '.codebuddy/**',
       '.next.bak.*/**',
+      // 连字符命名的备份目录（.next.bak-polish / out.bak-polish）同样是构建产物：
+      // 上一条只挡 .bak. 的点号写法，挡不住它们，于是 `eslint .` 会把旧包的
+      // require() 与压缩产物当成源码报 600+ error，闸就此失去意义。
+      '.next.bak-*/**',
       // 临时 distDir（.next-r19 等）与备份目录一样是构建产物，不该进 lint。
       '.next-*/**',
       'out.bak.*/**',
+      'out.bak-*/**',
       'public/sw.js',
       'next-env.d.ts',
     ],

@@ -17,7 +17,8 @@
 //   R7 自证        —— 每条规则都必须真的看到过声明，看不到就判失败（§11.24 三 同族：
 //                     不测量的闸不是中性的，它主动撒谎）。
 //   R8 工具类      —— className 里的 Tailwind 动效类也在射程内：禁 transition-all /
-//                     transition-shadow，禁 ease-in / ease-in-out，duration-* 只准站内档位。
+//                     transition-shadow，禁 ease-in / ease-in-out，duration-* 只准站内档位，
+//                     animate-* 必须在 CSS 里有同名自定义定义（否则落 Tailwind 默认档）。
 //                     R1–R3 按 `transition:` 声明匹配，对 className 整类失明，
 //                     而站内恰好有 84 处 —— 不补这一条，前面几条越严格越是自欺。
 //
@@ -98,7 +99,7 @@ const TW_EASE_BAD = new Set(['ease-in', 'ease-in-out', 'ease-linear'])
 // 后缀里必须允许连字符：ease-in-out / transition-colors 这类名字自己就带横线，
 // 第一版把字符类写成 [\w[\]().,]+（没有 -），于是 `ease-in-out` 整体匹配不上、
 // 回溯到 `ease` 又被尾查否决 —— 结果是这条规则对它最该抓的那个词一声不响。
-const TW_MOVE_RE = /(?<![-\w])(?:transition|duration|ease)(?:-[\w[\]().,-]+)?(?![\w-])/g
+const TW_MOVE_RE = /(?<![-\w])(?:transition|duration|ease|animate)(?:-[\w[\]().,-]+)?(?![\w-])/g
 const TW_OK_EASE = new Set(['ease-out']) // config 里已把 out 定义成 --ease-out 那条曲线
 // 既有例外必须带理由，加一行就说明为什么，不给「默认放行」。
 // 按「哪条规则」点名而不是按行号：行号会因为上面多写一行注释而漂移，
@@ -126,7 +127,7 @@ const EXCEPT = {
 const usedExcept = new Set()
 
 const bad = []
-const seen = { dur: 0, ease: 0, prop: 0, ban: 0, hex: 0, kf: 0, tw: 0 }
+const seen = { dur: 0, ease: 0, prop: 0, ban: 0, hex: 0, kf: 0, tw: 0, anim: 0 }
 const mark = (rule, where, detail, fix) => bad.push({ rule, where, detail, fix })
 
 const timeParts = (v) => [...v.matchAll(/([0-9][0-9.]*)\s*(ms|s)\b/g)]
@@ -138,6 +139,18 @@ const keyframeNames = new Set()
 for (const f of files) {
   if (!f.endsWith('.css')) continue
   for (const m of readFileSync(f, 'utf8').matchAll(/@keyframes\s+([\w-]+)/g)) keyframeNames.add(m[1])
+}
+
+// animate-* 的时长与缓动藏在 Tailwind 默认档里（spin = 1s linear、pulse = 2s
+// cubic-bezier(0.4,0,0.6,1)），从类名推不出来，R1/R2 判不了 —— 只能要求它在 CSS 里
+// 有同名自定义定义。这一条是闸自身修复：此前 TW_MOVE_RE 对 animate-* 整类失明，
+// 越档的 animate-pulse / animate-spin 一直静默过闸。
+// 采集前必须剥注释：否则注释里一句「别用 .animate-pulse」就会把它凭空放行，
+// 这条新规则对该词永久失明。
+const twAnimDefs = new Set()
+for (const f of files) {
+  if (!f.endsWith('.css')) continue
+  for (const m of stripComments(readFileSync(f, 'utf8'), true).matchAll(/\.(animate-[\w-]+)/g)) twAnimDefs.add(m[1])
 }
 
 for (const f of files) {
@@ -391,6 +404,18 @@ for (const f of files) {
           } else {
             mark('R8 工具类', where, cls, '认不出这个时长档：写 duration-200 或 duration-[200ms]')
           }
+        } else if (cls.startsWith('animate-')) {
+          // 自证计数：这条分支将来若一条都看不到（animate-* 全下线或正则被改坏），
+          // 它就成了死条文而闸照报绿 —— 与 R7 同族。
+          seen.anim++
+          if (!twAnimDefs.has(cls)) {
+            mark(
+              'R8 工具类',
+              where,
+              cls,
+              'animate-* 落 Tailwind 默认档（spin 1s linear / pulse 2s ease-in-out）：先在 app/globals.css 定义同名类，用站内时长与缓动',
+            )
+          }
         }
       }
     }
@@ -408,6 +433,7 @@ for (const [k, label] of [
   ['hex', '颜色字面量'],
   ['kf', 'animation 引用'],
   ['tw', 'Tailwind 动效工具类'],
+  ['anim', 'animate-* 自定义定义'],
 ]) {
   if (!seen[k]) selfcheck.push(`${label}一条都没看到 —— 这条规则的匹配写法和代码已经脱节，它现在等于不存在`)
 }

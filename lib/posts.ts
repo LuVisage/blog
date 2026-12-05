@@ -131,7 +131,9 @@ export function getAllTags(): { tag: string; count: number }[] {
 
   return Array.from(tagMap.entries())
     .map(([tag, count]) => ({ tag, count }))
-    .sort((a, b) => b.count - a.count)
+    // 计数相同时必须有决胜：否则顺序取决于 readdirSync 的返回顺序（文件系统相关），
+    // 同一个标签在 /tags 与 IndexRail（那边用 localeCompare）里可能排在不同位置。
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh-Hans-CN'))
 }
 
 /** Get posts filtered by tag */
@@ -154,7 +156,8 @@ export function getAllCategories(): { category: string; count: number }[] {
 
   return Array.from(catMap.entries())
     .map(([category, count]) => ({ category, count }))
-    .sort((a, b) => b.count - a.count)
+    // 计数相同时用 localeCompare 决胜，与 IndexRail 的 byWeight 同口径。
+    .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category, 'zh-Hans-CN'))
 }
 
 /** Get posts filtered by category */
@@ -177,7 +180,8 @@ export function getAllSeries(): { series: string; count: number }[] {
 
   return Array.from(seriesMap.entries())
     .map(([series, count]) => ({ series, count }))
-    .sort((a, b) => b.count - a.count)
+    // 计数相同时用 localeCompare 决胜，与 IndexRail 的 byWeight 同口径。
+    .sort((a, b) => b.count - a.count || a.series.localeCompare(b.series, 'zh-Hans-CN'))
 }
 
 /** Get posts in a series, ordered by seriesOrder then date */

@@ -65,3 +65,22 @@ export function subscribeBookmarks(listener: () => void): () => void {
     window.removeEventListener('storage', onStorage)
   }
 }
+
+/**
+ * 本地存储是否真的可用：Safari 无痕 / 企业策略会让 localStorage 直接抛异常。
+ *
+ * 追加导出，不改上面六个函数的签名。收藏按钮与 /bookmarks 共用这一份判据 ——
+ * 此前两页各判各的：文章页显示「收藏不可用」，/bookmarks 却还在说
+ * 「文章页的「收藏」按钮会把文章存进当前浏览器」，两页对同一事实给出相反陈述。
+ */
+export function isStorageAvailable(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const probe = '__baron_bookmark_probe__'
+    window.localStorage.setItem(probe, '1')
+    window.localStorage.removeItem(probe)
+    return true
+  } catch {
+    return false
+  }
+}

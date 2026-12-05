@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, Fragment } from 'react'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { IconSearch, IconCommand, IconX } from '@tabler/icons-react'
@@ -10,7 +10,14 @@ import { BASE_PATH, basePathUrl } from '@/lib/constants'
 /** 只声明本页用到的 pagefind 字段，其余交给它自己负责。 */
 type Pagefind = {
   search(term: string): Promise<{
-    results?: { data(): Promise<{ url: string; meta?: { title?: string } }> }[]
+    results?: {
+      data(): Promise<{
+        url: string
+        meta?: { title?: string }
+        /** pagefind 默认就返回带 <mark> 高亮的摘录；不声明它就等于放弃「为什么命中」。 */
+        excerpt?: string
+      }>
+    }[]
   } | null>
 }
 
@@ -31,6 +38,7 @@ interface SearchResult {
   title: string
   url: string
   kind: Kind
+  excerpt?: string
 }
 
 /** 服务端算好的真实体量，客户端不猜数字。 */
@@ -61,11 +69,44 @@ function resultKind(url: string): Kind | null {
   if (/^\/posts\/page\/\d+\/$/.test(path)) return null
   if (/^\/posts\/[^/]+\/$/.test(path)) return '文章'
   if (/^\/learn\/[^/]+\/[^/]+\/$/.test(path)) return '教程'
+  // 课程落地页只有一段（/learn/ml/），两段的正则吃不到它；此前被静默丢弃。
+  if (/^\/learn\/[^/]+\/$/.test(path)) return '栏目'
   if (/^\/categories\/[^/]+\/$/.test(path)) return '分类'
   if (/^\/tags\/[^/]+\/$/.test(path)) return '标签'
   if (/^\/series\/[^/]+\/$/.test(path)) return '系列'
   if (/^\/(posts|learn|categories|tags|series|archive|projects|friends|about|search)\/$/.test(path)) return '栏目'
+  // 独立页面此前不在白名单里：搜「收藏」搜不到 /bookmarks，且丢弃是静默的。
+  if (/^\/(bookmarks|now|uses|subscribe|terms|privacy)\/$/.test(path)) return '栏目'
   return null
+}
+
+/**
+ * pagefind 的 excerpt 自带按词切好的 <mark> 高亮（`create_<mark>agent</mark>` 这种，
+ * 大小写与分词都由它定）。用整串 query 再 indexOf 一遍会把这些分词全丢掉，
+ * 多词查询更是常常一条都高亮不出来 —— 恰好丢了这次改动想补的「为什么命中」。
+ * 所以按 <mark> 切段渲染：保留它自己的分词，全程不碰 innerHTML，标签外的文本由 React 转义。
+ */
+const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'" }
+
+/** 单趟解码：pagefind 会把正文里的 < > 转成实体；只解一趟，&amp;lt; 不会被二次解码。 */
+function decodeEntities(text: string): string {
+  return text.replace(/&(lt|gt|amp|quot|#39);/g, (whole, name: string) => ENTITIES[name] ?? whole)
+}
+
+function Excerpt({ text }: { text: string }) {
+  const parts = text.split(/(<mark>[\s\S]*?<\/mark>)/g).filter((part) => part !== '')
+  return (
+    <>
+      {parts.map((part, i) => {
+        const marked = /^<mark>([\s\S]*?)<\/mark>$/.exec(part)
+        return marked ? (
+          <mark key={i} className="apple-mark">{decodeEntities(marked[1])}</mark>
+        ) : (
+          <Fragment key={i}>{decodeEntities(part)}</Fragment>
+        )
+      })}
+    </>
+  )
 }
 
 /** 关键词高亮按片段拼 React 节点，不碰 innerHTML，用户输入天然被转义。 */
@@ -104,6 +145,8 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
   const pagefindRef = useRef<Pagefind | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // 搜索请求的递增序号：debounce 只推迟「发起」，不保护「返回」。
+  const seqRef = useRef(0)
 
   useEffect(() => setIsMac(/Mac|iPhone|iPad|iPod/.test(navigator.platform)), [])
 
@@ -148,11 +191,14 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
 
   const doSearch = useCallback(async (term: string) => {
     if (!term.trim() || !pagefindRef.current) {
+      seqRef.current += 1 // 作废在途请求：它的 finally 不许再动 loading
       setResults([])
       setSearched(false)
+      setLoading(false)
       return
     }
 
+    const seq = ++seqRef.current
     setLoading(true)
     setSearched(true)
     setVisible(RESULT_PAGE)
@@ -167,14 +213,19 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
         const kind = resultKind(data.url)
         if (!kind || seen.has(data.url)) continue
         seen.add(data.url)
-        unique.push({ title: data.meta?.title || data.url, url: data.url, kind })
+        unique.push({ title: data.meta?.title || data.url, url: data.url, kind, excerpt: data.excerpt })
       }
 
+      // 序号守卫：先发起的慢查询可能后返回，不能用旧结果盖掉新结果。
+      if (seq !== seqRef.current) return
       setResults(unique)
+      // 当前筛选档在新结果里一条都没有时退回「全部」，否则会停在「按钮禁用 + 列表空」。
+      setFilter((cur) => (cur !== '全部' && !unique.some((r) => r.kind === cur) ? '全部' : cur))
     } catch {
+      if (seq !== seqRef.current) return
       setResults([])
     } finally {
-      setLoading(false)
+      if (seq === seqRef.current) setLoading(false)
     }
   }, [])
 
@@ -182,14 +233,19 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
     if (debounceRef.current) clearTimeout(debounceRef.current)
 
     if (!query.trim()) {
+      // 清空输入也要作废在途请求，并复位 loading —— 否则它回来时会把结果写回空列表。
+      seqRef.current += 1
       setResults([])
       setSearched(false)
+      setLoading(false)
       return
     }
 
     debounceRef.current = setTimeout(() => doSearch(query), 300)
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current)
+      // 换词或卸载时作废在途请求：否则迟到的结果会盖掉新词的结果，卸载后还会白解一遍 fragment。
+      seqRef.current += 1
     }
   }, [query, doSearch])
 
@@ -355,21 +411,24 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
           </div>
 
           <div className="apple-filters mb-7" role="group" aria-label="按类型筛选结果">
-            {FILTERS.map((item) => (
-              <button
-                key={item}
-                type="button"
-                data-js-only
-                className="apple-filter"
-                aria-pressed={filter === item}
-                onClick={() => { setFilter(item); setVisible(RESULT_PAGE) }}
-              >
-                {item}
-                {item !== '全部' && (
-                  <span className="meta ml-1.5">{results.filter((r) => r.kind === item).length}</span>
-                )}
-              </button>
-            ))}
+            {FILTERS.map((item) => {
+              const count = item === '全部' ? results.length : results.filter((r) => r.kind === item).length
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  data-js-only
+                  className="apple-filter"
+                  aria-pressed={filter === item}
+                  // 零命中的档位直接禁用：点进去只会得到空列表，读起来像坏了。
+                  disabled={count === 0}
+                  onClick={() => { setFilter(item); setVisible(RESULT_PAGE) }}
+                >
+                  {item}
+                  {item !== '全部' && <span className="meta ml-1.5">{count}</span>}
+                </button>
+              )
+            })}
           </div>
 
           <div>
@@ -377,16 +436,25 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
               <Link
                 key={result.url}
                 href={routePath(result.url)}
-                className="pressable group grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-4 sm:gap-6 py-5 rule"
+                className="pressable group grid grid-cols-[36px_minmax(0,1fr)_auto] items-baseline gap-4 sm:gap-6 py-5 rule"
               >
                 <span className="meta tabular-nums transition-colors group-hover:text-[var(--accent-text)]">
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span
-                  className="font-serif font-bold row-title transition-colors group-hover:text-[var(--accent-text)] tint-ink"
-                  style={{ fontSize: 18, lineHeight: 1.4, letterSpacing: '-0.01em' }}
-                >
-                  <Highlight text={result.title} term={query} />
+                <span className="min-w-0 break-words">
+                  <span
+                    className="block font-serif font-bold row-title transition-colors group-hover:text-[var(--accent-text)] tint-ink"
+                    style={{ fontSize: 'var(--text-prose)', lineHeight: 1.4, letterSpacing: '-0.01em' }}
+                  >
+                    <Highlight text={result.title} term={query} />
+                  </span>
+                  {result.excerpt && (
+                    // 不能加 block：产物 CSS 里 .block 排在 .line-clamp-2 之后，
+                    // display:block 会盖掉 -webkit-box，两行截断直接失效。
+                    <span className="body-sm mt-1 line-clamp-2" style={{ color: 'var(--muted)' }}>
+                      <Excerpt text={result.excerpt} />
+                    </span>
+                  )}
                 </span>
                 <span className="caption flex-shrink-0">{result.kind}</span>
               </Link>

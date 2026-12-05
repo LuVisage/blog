@@ -2848,3 +2848,111 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
 - 验证：build rc=0（build-img.log）；六闸 rc=0（gate-*-img.log）；npm run check rc=0 违规 0（check-img.log）；目检四张 home-img-light / dark / 390 / lqip 与批 77 观感一致。
 - vitals（VITALS_ONLY='/' 独跑）：首跑严静窗（quiet-vitals-strict.sh，load≤4 连 6 样、150 样约 8min）未命中——当时机器 load=10、ms-playwright chrome=0（无孤儿），vitals 未发车（strict-img.log，如实记）；改跑既定轻静窗（quiet-vitals.sh，load≤8 连 3 样）命中发车：PASS 2 站，最差 CLS 0.0000（闸 0.1）、最慢交互 16ms（闸 200ms；主题切换 pointerdown = 延迟 2 + 处理 1 + 呈现 14），交互腿 1 次非空腿（vitals-img.log / quiet-img.log）。vitals-z.log 仅在 grep QUIET WINDOW 命中后复制为 vitals-img.log（防陈旧证据）。
 - CRLF 归一：app/page.tsx、SPEC_LEDGER.md。
+
+## 11.64 阅读秩序与可见性修复（批次 79 · 批 A = 诊断方案 P0 九项）
+
+- 作者原话（任务书）：目标项目 blog-main；优化重点「首页与导航、文章阅读页、搜索与筛选、移动端与暗色」四项全改；改动边界「允许较大改版」；验收「跑项目自带检查 + 构建」。本批只落地方案 UI_OPTIMIZATION_PLAN.md 的 P0 九项，P1/P2 未动；lib/（除强调色）、content/、proxy/ 未动。
+- 与方案的两处偏离（按代码事实修正，如实记）：
+  - 方案 P0-7 写 `.animate-spin { animation: rotate var(--duration-1200) var(--ease) infinite; }`，但 app/globals.css 只有 --duration-fast / -base / -slow，没有 --duration-1200；改用字面值 `1200ms var(--ease)`（1200ms 在 ALLOW_MS 内，与 .skeleton-line::after 同款写法）。
+  - 方案 P0-1 / P0-4 写 `top: var(--nav-h)`，但页头盒高 = header.tsx 内层 64px + .apple-nav 的 `border-bottom: 3px double` = 67px，只写 --nav-h 会让进度条与章节条被页头底边压住 3px。新增令牌 --nav-rule: 3px，两处统一用 `calc(var(--nav-h) + var(--nav-rule))`。
+- P0-1 阅读进度条恢复可见：`.reading-progress` 的 z-index:61 被 app/layout.tsx 里 main 的 `relative z-10` 层叠上下文关住，永久被 header 的 z-50 不透明页头盖住（--color-canvas #f6f5f1 / --color-overlay #f6f5f1；暗 #121418 / #1B1E24）。修法：top: 0 → calc(var(--nav-h) + var(--nav-rule))，落在页头底边之下；z-index 不动（调大它是错的修法）。影响全部文章页与课时页。
+- P0-2 上下篇账本行边框：Tailwind 的 `border-t-[color:var(--line-strong)]` 只产出 border-top-color，不含宽度（preflight 把 border-width 置 0），构建产物已证。补 `border-t` / `border-b` 宽度类，涉及 app/posts/[slug]/page.tsx 两处与 components/learn/lesson-view.tsx 两处；全仓「有颜色无宽度」的 border 工具类已清零。
+- P0-3 文章页阅读轴：.pmeta 保持通栏（62px 巨字是版面签名），文末三块原本都在 .pwrap 之外，≥1280px 时标题在 x=0、正文在 x=344（280 目录 + 64 间距）、文末又跳回 x=0。修法：post-nav / RelatedPosts / Giscus 三块移入 .pwrap 第二列与正文同轴。构建产物实测三块的 DOM 偏移都落在 pwrap 的开合区间内；ReadingProgress 与 ChapterBar 仍在 .pwrap 之外（章节条必须能跨整个 article 吸顶）；<1280px 的外边距折叠关系与移动前等价（.pend 无下外边距，post-nav 的 64px 不叠加）；data-pagefind-body 索引范围零变化。
+- P0-4 章节锚点补偿：原 scroll-padding-top: var(--space-96)（96px）小于章节条底边（top:70px 硬编码 + 约 51.4px ≈ 121.4px），锚点被压约 25px。新增 --chapter-bar-h: 52px；.chapter-bar 的 top 由 70px 改为 calc(var(--nav-h) + var(--nav-rule))；html 的 scroll-padding-top 按 1280px 分档——<1280px 为 calc(64+3+52+16)=135px，≥1280px 为 calc(64+3+24)=91px。
+- P0-5 分类维度可点：components/editorial-list.tsx 的 `<span className="a-cat">` 是行内唯一不可点的维度，且兜底文案「分类未标注」走同款 .a-cat（mono / 11px / 700 / uppercase / 墨色）视觉上冒充分类。修法：有 category 渲染 Link，无 category 渲染弱化的「未归类」（.a-cat:not(a) 取 --muted + 500 字重）；顺带给系列与标签链接补 encodeURIComponent（构建产物实测单次编码 href="/blog/categories/AI%20Agent/"，未出现 %2520）。EditorialList 的 export 名与 props 不变（§11.49）。
+- P0-6 /categories 计数：原 counter 用 allPosts.length（6），与下方各分类 meta 的合计对不上。改为「覆盖 N / 6 篇」，N 与 getAllCategories 用同一判据（post.category）现算。实测渲染「2 个分类 · 覆盖 5 / 6 篇」，下方 4 篇 + 1 篇 = 5，自洽。方案里写的「合计 4」是诊断时的旧数据，现行内容为 5 篇有 category。
+- P0-7 越档 animate-* 与闸门盲区：components/giscus-comments.tsx 的 animate-pulse（Tailwind 默认 2s cubic-bezier(0.4,0,0.6,1)）、components/learn/api-console.tsx 与 playground.tsx 的 animate-spin（1s linear）均越档；scripts/ui-discipline.mjs 的 TW_MOVE_RE 只匹配 transition|duration|ease，对 animate-* 整类失明。修法：globals.css 新增 .animate-spin 用 1200ms var(--ease) 复活死关键帧 @keyframes rotate（构建产物里它排在 Tailwind 默认档之后，站内档生效）；giscus 骨架屏改用站内 .skeleton-line；同时修闸（闸自身修复，不松闸）——TW_MOVE_RE 纳入 animate 前缀，新增 twAnimDefs 集合，R8 新增分支要求 animate-* 必须在 CSS 里有同名自定义定义。修闸后工具类命中 66 → 76、动画引用 19 → 20，违规 0。
+- P0-8 主题切换兜底：setTheme 唯一入口挂在 animationend，不触发即 z-index:9999 的不透明画布盖满全屏而 pointer-events:none 让点击穿透（看到白纸却点得到看不见的链接）。修法：加 1200ms 超时兜底、退场后再兜一次移除、busyRef 连点防护（到遮罩真正退场才解除）；删两处死代码（data-theme 属性 + globals.css 里与基础规则逐字相同的 [data-theme='light'] 规则；requestAnimationFrame 加 .active——CSS 里没有这条规则）。
+- P0-9 回到顶部：globals.css 的 print 规则点名 .back-to-top，但组件 className 没有这个类 → 44px fixed 按钮会印在每张打印页右下角。补类名；同批修硬编码 behavior:'smooth'（改尊重 prefers-reduced-motion，与 use-toc-spy 对齐）与隐藏态补 aria-hidden。
+- 闸门基线（改动前）：npm run check:ui 扫 126 个源文件 · 20 个 @keyframes · 时长 9 / 缓动 114 / 属性 156 / 语汇 17 / 颜色 105 / 动画引用 19 / 工具类 66 · 违规 0 处 0 类。
+- 闸门基线（改动后）：npm run check:ui 扫 126 个源文件 · 20 个 @keyframes · 时长 10 / 缓动 116 / 属性 157 / 语汇 17 / 颜色 105 / 动画引用 20 / 工具类 76 · 违规 0 处 0 类；npm run check rc=0（check-batchA.log）；npm run build rc=0，Pagefind 索引 313 页，产物审计 1166 文件通过（build-batchA.log）。
+- 首跑 FAIL 如实记：首轮 npm run check rc=1，失败在 eslint——`eslint .` 把两个未跟踪的备份目录 .next.bak-polish/ 与 out.bak-polish/ 当源码扫，报 4770 problems（641 errors / 4129 warnings），涉及 130 个文件：129 个来自这两个备份目录（require() 风格导入等），1 个来自 app/（app/archive/page.tsx:55 的 yearIdx，warning 级非失败）。源码范围（app / components / lib / scripts）0 error。既有 ignore 只挡 .next.bak.* 与 out.bak.*（点号写法），挡不住连字符命名。修法：eslint.config.mjs 的 ignores 补 `.next.bak-*/**` 与 `out.bak-*/**`，与既有「备份目录是构建产物，不该进 lint」的意图一致，不是放宽源码纪律。此失败与本批 UI 改动无关。
+- 评审（独立代码评审，只读）发现并已修的回归：ACTIVE_LINE 原为 120，与改前 scroll-padding-top 96 自洽（96 ≤ 120，点目录即高亮）。本批把 scroll-padding-top 提到 135、ACTIVE_LINE 降到 108，两个值交叉 → <1280px 点目录跳转后当前章节不再高亮（scrollIntoView 落点 135 落在判定线 108 之下）。修法：ACTIVE_LINE 改 140，并在注释里写明两个方向的约束（≥ 吸顶元件底边 119，且 ≥ scroll-padding-top 135）。同批采纳评审另两条：twAnimDefs 采集前先剥注释（否则注释里写一句 .animate-pulse 就把它凭空放行）；R8 新分支加 seen.anim 自证计数并进 R7 自证表（否则这条规则将来静默变死条文而闸照报绿）。
+- 闸门自检（临时改动验证，已还原）：在 back-to-top.tsx 临时加 animate-pulse → check:ui FAIL 1 处，证明新分支真会拦；同时在 globals.css 注释里写 .animate-pulse → 仍 FAIL，证明注释不会被当成自定义定义。两处临时改动已还原，复跑 0 违规。
+- 实机验证（Playwright + 本地静态服务 serve-out.mjs，只读 + 运行时注入；脚本 ui-concepts/verify/batchA-verify.mjs，日志 batchA-verify.log，rc=0 全绿）：
+  - P0-1 进度条可见性：1440 / 1280 / 1024 / 390 × 明暗八档，页头底边均实测 67px、进度条顶 67px、高 3px、宽等于视口宽；临时打开 pointer-events 后 elementsFromPoint 的命中栈首位就是 .reading-progress（未被任何元件遮挡）。截图 batchA-post-{1440,1280,1024,390}-{light,dark}.png 视觉确认红线紧贴页头底边。
+  - P0-3 阅读轴：四档下正文 / 上下篇 / 相关文章 / 评论四块的左边缘完全一致（1440 全 396、1280 全 376、1024 全 32、390 全 16），≥1280px 左目录显示、<1280px 不显示。
+  - P0-2 账本行边框：上下篇两项 border-top-width 与 border-bottom-width 均 1px，上边取 --line-strong、下边取 --line（亮 rgb(169,167,160) / rgb(214,212,205)，暗 rgb(69,76,89) / rgb(46,51,61)）。
+  - P0-4 锚点：1024 与 390 点目录跳转后标题顶 135.5 / 134.8 > 章节条底 118.4，scroll-padding-top 实测 135px；1440 标题顶 91.4 > 页头底 67，scroll-padding-top 实测 91px；三档「当前章节高亮跟随」均正确（这条正是 ACTIVE_LINE 改 140 后的回归修复点）。
+  - P0-5 / P0-6：/posts 与 /posts/page/2 的分类链接 href 为 /blog/categories/AI%20Agent/（单次编码）；无分类行渲染「未归类」，颜色 rgb(85,83,78) + 字重 500，与可点分类的 rgb(16,16,16) 可区分；/categories 计数 [2,5,6] 与各分类 [4,1] 合计 5 自洽。
+  - P0-7：探针元素 .animate-spin 的计算值 animation-name=rotate / duration=1.2s / timing-function=ease / iteration=infinite；层叠候选两条（Tailwind 默认 1s linear 在前、站内档在后，后者胜）；页面内 animate-pulse 命中 0。
+  - P0-8：正常路径点主题钮 → html 变 dark、残留遮罩 0；兜底路径（注入 `*{animation:none!important}` 让 animationend 永不触发）→ 仍换到 light、残留遮罩 0，超时兜底与退场兜底都生效。
+  - P0-9：emulateMedia('print') 下 .back-to-top 与 .reading-progress 的 display 均为 none（截图 batchA-print.png）。
+  - reading-progress 三档复测（方案要求重量）：ui-concepts/verify/reading-progress.mjs rc=0 PASS——支持档 timeline=scroll(root)、12/12 小步连续（最大单步 0.0025，非 1% 网格）；降级档与 reduced-motion 档回到行内量化路（3/12 步、全在 1% 网格）；三档滚到底 aria-valuenow=100。
+- 遗留（如实记）：
+  - <1280px 滚动后章节条吸顶在 67–118.4，进度条 67–70 与它重叠 3px 并画在其上（z61 > z30，章节条顶 padding 10px，不遮文字）。同屏因此有两条进度指示（进度条 + 章节条底边的 read-rule）。这是观感取舍不是缺陷：要么接受，要么 <1280px 隐藏全局进度条（章节条已带比例尺）。待站主定。
+  - 评审指出但不在本批范围的两条：components/learn/lesson-view.tsx 把 ChapterBar 包在 `mt-8 mb-8 xl:mb-0` 的 div 里，sticky 行程为 0，课时页章节条吸不住（既有缺陷，本批把 scroll-padding-top 提到 135 后课时页锚点会多出约 52px 空白）；app/categories/page.tsx 与 app/posts/[slug]/page.tsx 里仍有未编码的 /categories/${category}、/series/${post.series}、/tags/${tag}，与本批已编码的三处并存。
+  - public/sitemap.xml 被 prebuild 刷新 lastmod（317 行日期变更），是 npm run build 的既有副作用，非本批编辑。
+- 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
+- CRLF 归一：SPEC_LEDGER.md。
+
+## 11.65 搜索与反馈闭环 + 详情页参数解码修复（批次 80 · 批 B = 诊断方案 P1 前 7 项）
+
+- 作者原话（任务书）：「开批 B（P1 前 7 项），进度条与章节条重叠 3px 的取舍按现状保留；改完照旧跑 npm run check 和 npm run build 验收。」
+- 范围：UI_OPTIMIZATION_PLAN.md 的 P1-1 … P1-7，另加本批实机验证时发现的两个缺陷（详情页参数未解码、打印时复制按钮外泄）与评审抓出的一处回归修复。lib/ 只做追加（bookmarks.ts 追加 isStorageAvailable、新增 route-param.ts），content/、proxy/ 未动。
+- **与方案的四处偏离（按代码与实测事实修正，如实记）**：
+  - P1-3 的前提有误：方案说「点零计数筛选后页面没有空态文案」，实际 `search-page.tsx` 原本就有「「{filter}」这一档没有匹配」空态，缺的只是按钮禁用。本批补 disabled，并让新结果里当前档一条都没有时自动退回「全部」——否则会停在「按钮禁用 + 列表空」。
+  - P1-4 的前提有误：详情页 404 不是「零篇」，而是**路由参数未解码**。静态导出的动态参数到页面里仍是百分号编码的（「AI Agent」→ 「AI%20Agent」），`getPostsByCategory('AI%20Agent')` 一条都对不上，于是 `notFound()` 兜住 → 名字带空格或汉字的 16 条分类/标签/系列详情页**一直是 404**（旧包 out.bak-polish 里 34 个详情页有 16 个是 404 壳，只有纯 ASCII 的 18 个能用）。修法是解码参数，不是靠空态替代；空态仍保留作兜底。
+  - P1-6 第 2 点（触屏常显复制按钮）已经存在：`globals.css` 的 `@media (hover: none) { .code-copy { opacity: 1 } }`。本批只做构建期语言标签与按钮尺寸；另把 `.code-copy` 补进 print 隐藏（实机发现它会印在每页代码块右上角）。
+  - P1-1 的摘录高亮方式（剥掉 `<mark>` 再用整串 query 重新高亮）会丢掉 pagefind 自己的分词，多词查询常常一条都高亮不出来。实测真索引的 excerpt 带字面 `<mark>` 且按词切分（`create_<mark>agent</mark>`），故改为按 `<mark>` 切段渲染、保留它的分词，全程仍不碰 innerHTML。
+- P1-1 搜索结果加摘录：Pagefind 类型与 SearchResult 补 `excerpt?: string`；新增 `Excerpt` 组件按 `<mark>…</mark>` 切段渲染（marked 段套 `.apple-mark`，其余走 Fragment），并对 `&lt; &gt; &amp; &quot; &#39;` 做**单趟**实体解码（pagefind 会把正文里的 `<` 转成实体；单趟避免 `&amp;lt;` 二次解码）；标题字号由硬编码 18 改为 `var(--text-prose)`；结果行 grid 由 `items-center` 改 `items-baseline`，标题与摘录包进一个 `min-w-0 break-words` 的 span。
+- P1-2 搜索竞态：新增 `seqRef` 递增序号——取号后返回、catch、finally 三处都判序号，旧请求既不写结果也不动 loading；清空输入时同样作废在途请求并复位 loading（否则旧请求回来会把结果写回空列表、loading 永久卡住）；effect cleanup 里也递增一次，覆盖换词与组件卸载。
+- P1-3 丢弃路由与零计数禁用：`resultKind` 补 `/learn/{course}/`（课程落地页，此前只匹配两段的「教程」正则，全部被静默丢弃）与 `/bookmarks|now|uses|subscribe|terms|privacy/`；筛选按钮按计数 `disabled`，`.apple-filter:disabled` 取 opacity 0.4 + 灰化 hover。
+- P1-4 / P1-5 三个详情页：去掉 `notFound()` 改用 PostList 自带空态（系列页的 `last` 加 `last &&` 守卫，否则空数组会去读 `undefined.date`）；用新增 `lib/route-param.ts` 的 `decodeRouteParam()` 在 `generateMetadata` 与页面主体各解一次码；三页回退条统一为 `flex flex-wrap items-center gap-2 mb-10 pb-5` + 底边线；分类页与系列页的兄弟 chips 去掉 `hidden sm:`（390 下不再是死胡同）；三页 `btn-ghost text-sm h-9` 去掉被 `globals.css` 的 `height: 40px` 覆盖的无效 `h-9`；兄弟 chips 的 href 补 `encodeURIComponent`。
+- P1-6 代码块：语言标签改由 `mdx-components` 的 `pre` 映射在构建期渲染成 `.code-lang`（新增 CSS：绝对定位在 figure 顶带，`.prose figure[data-rehype-pretty-code-figure] { position: relative }` 由 CSS 兜住，不再靠运行时行内 style）；`code-block-enhancer` 删掉客户端标签注入与 `figure.style.position`；复制按钮 `p-1.5`（26px）→ `p-2.5`（34px）；print 块新增 `.code-copy` 隐藏。
+- P1-7 收藏与分享反馈闭环：`lib/bookmarks.ts` 追加 `isStorageAvailable()`，收藏按钮与 `/bookmarks` 共用同一判据（此前文章页说「收藏不可用」、/bookmarks 却说「按钮会把文章存进当前浏览器」）；收藏播报由单向改为 `announce` state 的加/删双向（挂载时不误播）；`/bookmarks` 存储不可用时渲染「收藏夹不可用」；分享失败不再静默——按钮文案变「复制失败」+ 读屏播报 + 走 `useToast()`；execCommand 回退改为隐藏 input + `focus()`（Safari/Firefox 需要焦点），定时器在卸载时清理；`components/ui/toast.tsx` 那 115 行死代码自此有消费者。
+- 闸门基线（改动前）：`npm run check:ui` 扫 126 个源文件 · 工具类 76 · 违规 0 处 0 类。
+- 闸门基线（改动后）：扫 **127** 个源文件（新增 `lib/route-param.ts`）· 20 个 @keyframes · 时长 10 / 缓动 116 / 属性 157 / 语汇 17 / 颜色 105 / 动画引用 20 / 工具类 76 · 违规 0 处 0 类；`npm run check` rc=0（check-batchB.log）；`npm run build` rc=0，Pagefind 索引 329 页（批 A 为 313，多出的 16 页正是此前 404 的详情页），产物审计通过（build-batchB.log）。
+- 实机验证（Playwright + serve-out.mjs，只读 + 运行时注入；脚本 ui-concepts/verify/batchB-verify.mjs，日志 batchB-verify.log，rc=0 全绿）：
+  - P1-1 / P1-2 / P1-3：拦掉真 pagefind 后用受控假索引（`a` 慢 900ms、`ab` 快 50ms）实测——最终列表只有「快结果 AB」且 loading 已复位；摘录 `mark.apple-mark` 命中 1、无 `&lt;mark` 泄漏、`-webkit-line-clamp: 2` 且**渲染高 48px = 2 行**（`scrollHeight` 119 被裁掉，证明截断真的生效）；零计数档位全部 `disabled`、有命中的可点；`/bookmarks` 与 `/learn/ml/` 都进结果且类型为「栏目」。
+  - P1-4 / P1-5：1440 与 390 两档下 `/categories/AI%20Agent/`、`/tags/AI%20%E7%BC%96%E7%A8%8B/`、`/series/%E5%8D%9A%E5%AE%A2%E6%90%AD%E5%BB%BA/` 全部 200 且渲染真实文章（4 / 1 / 1 篇），h1 不再带 `%20`；回退条底边 1px + 底距 20px 三页一致；390 下兄弟 chips 可见（1 / 8 / 2 枚）。
+  - P1-6：关掉 JS 加载文章页，`.code-lang` 已在 HTML 里（python / python / plaintext）且 48px 顶带不再空、复制按钮不存在；有 JS 时按钮 34×34、不再重复注入标签；打印模拟下标签仍在而 `.code-copy` 为 `display: none`；触屏（hover:none）下按钮 opacity 1。
+  - P1-7：注入 `Storage.prototype.setItem` 抛异常后，`/bookmarks` 显示「收藏夹不可用」且不再出现「会把文章存进当前浏览器」，文章页按钮退成「收藏不可用」；收藏加/删播报分别为「已加入收藏夹」/「已从收藏夹移除」；剪贴板与 execCommand 双双失败时按钮文案「复制失败」、读屏播报与 Toast 都在。
+- 中途 FAIL 如实记：
+  - 实机验证首跑 4 条 FAIL，全部是**探针**问题（真 pagefind 抢先加载盖掉受控假索引；零计数断言写错），修探针后 PASS。
+  - 实机验证抓出一个真问题：打印时复制按钮仍会印出来（它由 JS 注入、没有 `data-js-only`）→ print 块补 `.code-copy`，复测 `display: none`。
+  - 独立评审（只读）抓出一处必须修复：摘录那行 `block line-clamp-2` 里，产物 CSS 中 `.block{display:block}`（偏移 21339）排在 `.line-clamp-2{display:-webkit-box}`（偏移 21240）**之后**，两行截断彻底失效 → 删掉 `block`，复测渲染高 48px = 2 行。评审另指出原「剥 mark + 整串 query 重高亮」会丢分词、且 `stripMarks` 不解实体，均已按上文的 `Excerpt` 方案处理。
+- 遗留（如实记）：
+  - `components/ledger-row.tsx:45` 有同一个 `line-clamp-2 block` 缺陷（预存，不在本批范围）。删 `block` 会让索引页描述真的变成两行截断，属观感变更，待站主定。
+  - 评审建议但本批未采纳：social-share 的 execCommand 回退在 `removeChild` 后焦点会掉回 `<body>`（建议恢复原焦点）；连续两次失败时 `aria-live` 文案相同不会重复播报；失败态没有视觉样式（只有文案变化）。
+  - 建议加一条构建期断言：每个 `generateStaticParams` 参数经 `decodeRouteParam` 后必须能在 `getAllCategories/Tags/Series` 里找到——本批把「解码对不上」从 404（响亮）降级成了「0 篇 + 还没有文章」（静默），将来若出现 `%XX` 形状的名字会安静地显示空态。
+  - `app/categories/page.tsx` 与 `app/posts/[slug]/page.tsx` 里仍有未编码的动态 href（与本批已编码的四处并存，功能上都可用）。
+  - <1280px 进度条与章节条重叠 3px：站主已定按现状保留（见 §11.64 遗留）。
+- 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
+- CRLF 归一：SPEC_LEDGER.md。
+
+## 11.66 列表维度、导航与触控目标（批次 81 · 批 C = 诊断方案 P1 后 7 项 + 站主放行的三项）
+
+- 作者原话（任务书）：「开批 C，把我放行的三项一起落地（主题存储键加前缀、分页 44px、lib 两处例外），并顺手把 ledger-row.tsx:45 的 line-clamp-2 block 收掉，改完照旧跑 check 和 build。」
+- 范围：P1-8 … P1-14，另加站主放行的三项（P1-14 主题键、P1-10 第 3 点分页 44px、P2-2 / P2-6 的 `lib/` 例外）与 ledger-row 截断修复。content/、proxy/ 未动。
+- **§11.49 的 `lib/` 冻结本轮例外放行两处（作者在任务书中放行）**：
+  - `lib/constants.ts` 的 `NAV_LINKS` 追加一项 `{ href: '/series', label: '系列' }`（7 → 8 项）。只改数组字面量，未碰 `EMAIL_B64` —— `scripts/audit-build.mjs:91-102` 正则取它，改名即 build 失败。
+  - `lib/posts.ts` 的 `getAllCategories` / `getAllTags` / `getAllSeries` 排序各加一条 `localeCompare(..., 'zh-Hans-CN')` 决胜。只改比较器，不改任何导出签名。
+- P1-8 行内标签截断 4 → 6：`content/posts/*.mdx` 六篇的标签数分布是 `{6:3, 5:2, 3:1}`，6 就是当前最大值，所以这一版从不截断；`.arow` 第四栏 236px + `.a-tags` 的 `overflow-wrap: anywhere` 保证不撑破（实测 6 标签行约占 3 行，比 4 标签版多约 2 行）。顺带把标签分隔符由 `' / '` 改成 `'\u00A0/ '`：6 个标签在 236px 栏里必然折行，普通空格会让行首出现「/ 」。
+- P1-9 系列详情页不自链：`EditorialList` 与 `PostList` 各追加一枚**可选** prop `hideSeries`（默认 false，不影响现有 5 个调用点）；`app/series/[series]/page.tsx` 传 true。构建产物实测三个系列详情页的 `.a-ser` 与自身 href 均为 0 次。
+- P1-10 分页：删掉内联 `ACTIVE_STYLE`（background / borderColor / color），当前页配色交回 `globals.css` 的 `.apple-pagination__item[aria-current='page']`（墨底 + 纸字 + `cursor: default`）—— 此前内联压过 CSS，那套规则一直是死的，内联的信号红才是偏离项（`DESIGN.md:534` 写的就是「分页当前项墨底」）。**44px 例外**：项目既定决策是「24~44px 存量 229 处，44px 是 AAA 的加严线，本轮不动」（`SPEC_LEDGER.md:763`），本批对分页单独提到 44px，理由是分页是页面级导航控件（不是行内次要维度）且只有 4 个控件；这是 44px 线的**第一个例外**，不代表全面达标。
+- P1-11 归档行令牌化：内联 `fontSize: 17` → `var(--text-h4)`（17px，渲染值不变），并补 `break-words`（D-52 三处窄屏断词保护之一）。
+- P1-12 `/tags` 索引页栏头：把孤零零的 eyebrow 换成与 `/categories`、`/series` 同款的 `.shead`（snum 01 + h2 + smeta）；h2 取「标签索引」而不与 h1「标签」同名（同族是「分类索引」「系列索引」，读屏标题列表不会读成「标签 / 标签」）。
+- P1-13 三个详情页 eyebrow 带层级：`分类 / ${category}`、`标签 / ${tag}`、`系列 / ${series}`，与索引页的「分类 — Categories」等不再同名。eyebrow 只在 `PageMasthead` 里做视觉渲染，不进 `generateMetadata` / JSON-LD / sitemap。
+- P1-14 主题存储键加站名前缀：`theme-provider` 传 `storageKey="luvisage-theme"`，`app/layout.tsx` 的预置脚本同步读同一个键（两者不一致会让暗色用户先闪一下亮色画布）。**存量用户行为变更**：旧 `localStorage['theme']` 不再被读，下次访问回落系统色、需重新点一次主题钮；一次性、可见。不做旧键迁移 —— 迁移要读一次通用键，等于把要避免的同域污染又请回来一次。
+- P2-2 顶导航补 `/series`：`NAV_LINKS` 7 → 8 项，桌面导航与移动抽屉的序号 `<i>01</i>` 整体后移（教程 06→07、关于 07→08），`aria-current` 对 `/series` 与 `/series/<名>` 都生效。
+- P2-6 三个 getter 加 localeCompare 决胜：与 `components/index-rail.tsx` 的 `byWeight` 逐字同口径。分类（4/1）与系列（2/2/1）无并列、顺序不变；标签的 22 个 count=1 项从 readdir 序改为 zh-Hans-CN 排序（汉字在前、拉丁在后），这是 `/tags` 与 IndexRail 标签行的一次性可见重排，之后确定化。
+- ledger-row 描述行两行截断：删掉 className 里的 `block`。产物 CSS 实测 `.line-clamp-2{display:-webkit-box}` 在偏移 21240、`.block{display:block}` 在 21339，后者覆盖前者，两行截断此前一直是死的。**这是内容可见性变更**：原先完整展开的描述现在截到两行（最长的一条 174 字 description 在 390px 的相关文章里原本约 14 行）。作者在任务书中点名要收掉这一处。
+- 闸门基线（改动后）：`npm run check:ui` 扫 127 个源文件 · 20 个 @keyframes · 时长 10 / 缓动 116 / 属性 157 / 语汇 17 / 颜色 105 / 动画引用 20 / 工具类 76 · 违规 0 处 0 类（本批不新增源文件，R7 自证仍成立）；`npm run check` rc=0（check-batchC.log）；`npm run build` rc=0，Pagefind 索引 329 页，产物审计通过（build-batchC.log）。
+- 实机验证（`ui-concepts/verify/batchC-verify.mjs`，日志 `batchC-verify.log`，rc=0 全绿）：
+  - P1-8 / P1-9：列表各行标签数 `[6,5,6,6]`（此前截到 4）；`/posts` 行内系列链接仍在（各 1 条），系列详情页自链 0 条、分类链接仍在。
+  - P1-10：当前页计算值 `rgb(16,16,16)` 墨底 + `cursor: default`（此前内联压成信号红 `rgb(200,34,23)`）；四个控件均 44×44。
+  - P1-11 / P1-12 / ledger-row：归档行标题 17px + `overflow-wrap: break-word`；`/tags` 出现 `.shead`（01 / 标签索引 / 26 个标签 · 按篇数）且旧 eyebrow 已消失；描述行 `-webkit-line-clamp: 2`、注入长文本后渲染 2 行且 `scrollHeight` 更大（真截断）。
+  - P1-13 / P1-14 / P2-2 / P2-6：三页 eyebrow 分别为「分类 / AI Agent」「标签 / AI 编程」「系列 / 博客搭建」；点主题钮后写入 `luvisage-theme=dark` 且旧键 `theme` 为 null；预置脚本读同一键时首帧即 `dark`；1440 与 1024 下导航 8 项含「系列」、不换行、链接最右 1097 / 757、右侧控件最右 1388 / 992 均在视口内；896 下桌面导航 `display: none`（走抽屉）；`/tags` 26 行顺序与「计数降序 + localeCompare」完全一致。
+- 评审（只读）结论与处理：
+  - 两条「必须修复」都是台账未落账：`globals.css` 的 44px 注释引用了尚不存在的 §11.66；`lib/` 两处例外没有记录 —— 本条目即为这两条的落账。
+  - 采纳：`/tags` 的 h2 改「标签索引」；标签分隔符改不换行空格。
+  - 未采纳并记理由：主题旧键迁移（会读一次通用键）；`slice(0, 6)` 提成常量或去掉（保持方案口径，注释已写明 6 是当前最大值、超出即不可见）。
+  - 评审提醒的验收标准已补测：896px 下桌面导航本就是 `hidden`（走抽屉），我第一版断言量的是隐藏元素、等于空测；现在按 nav 的 computed display 分支，1024 / 1440 直接量链接与右侧控件的右边缘 —— `html` 的 `overflow-x: clip` 会静默裁掉溢出内容，`documentElement.scrollWidth` 量不出来。
+- 遗留（如实记）：
+  - 44px 只在分页上开了例外，其余 229 处 24~44px 存量未动（既定决策）。
+  - `components/tag-index.tsx:19` 用同一比较器又排了一遍，而 `getAllTags` 现在已经排好 —— 冗余但无害，「口径一致」这条保证从此住在两处。
+  - 评审建议未采纳的其余条目：ledger-row 描述行截断后的移动端观感（作者已点名要收掉）；`slice(0, 6)` 的魔数属性。
+  - `public/sitemap.xml` 仍被 prebuild 刷新 lastmod（既有副作用）。
+- 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
+- CRLF 归一：SPEC_LEDGER.md。

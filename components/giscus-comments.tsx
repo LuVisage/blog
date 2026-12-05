@@ -13,11 +13,13 @@ function getGiscusTheme(theme?: string) {
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 function Skeleton() {
+  // 用站内骨架屏（.skeleton-line / skeleton-sweep），不用 Tailwind 的 animate-pulse：
+  // 后者是 2s cubic-bezier(0.4,0,0.6,1) 的默认档，两个值都不在站内语汇里。
   return (
-    <div className="space-y-4 animate-pulse">
-      <div className="h-24" style={{ background: 'var(--surface-2)' }} />
-      <div className="h-16" style={{ background: 'var(--surface-2)' }} />
-      <div className="h-16" style={{ background: 'var(--surface-2)' }} />
+    <div className="space-y-4">
+      <div className="skeleton-line h-24" />
+      <div className="skeleton-line h-16" />
+      <div className="skeleton-line h-16" />
     </div>
   )
 }

@@ -47,12 +47,19 @@ export function BackToTop() {
   return (
     <button
       ref={btnRef}
-      onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+      onClick={() => window.scrollTo({
+        top: 0,
+        // 显式传入的 behavior 不受 html { scroll-behavior } 的 reduce 收口管，
+        // 与 use-toc-spy 的做法对齐：reduce 下直接跳，不做平滑滚动。
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      })}
       aria-label="回到顶部"
       // 隐藏态若只 opacity:0，键盘会停在一枚看不见的控件上（pointer-events 挡不住键盘），
-      // 所以 Tab 序列里也摘出去。
+      // 所以 Tab 序列里也摘出去；aria-hidden 让读屏虚拟光标同样不再命中它。
       tabIndex={show ? 0 : -1}
-      className="pressable w-11 h-11 border border-[var(--rule)] bg-[var(--surface)] flex items-center justify-center fixed bottom-6 right-6 z-50 cursor-pointer transition-colors hover:border-[var(--accent)]"
+      aria-hidden={!show}
+      // back-to-top：globals.css 的 print 规则点名隐藏这个类，缺了它这枚 fixed 按钮会印在每张打印页上。
+      className="back-to-top pressable w-11 h-11 border border-[var(--rule)] bg-[var(--surface)] flex items-center justify-center fixed bottom-6 right-6 z-50 cursor-pointer transition-colors hover:border-[var(--accent)]"
       style={{
         opacity: show ? 1 : 0,
         // 隐藏态不能位移：让位判定按矩形相交，藏起来时若下滑 20px，矩形会移出

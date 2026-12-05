@@ -4,6 +4,7 @@ import type { HTMLAttributes, ImgHTMLAttributes, ReactNode } from 'react'
 import { BASE_PATH } from '@/lib/constants'
 
 type HeadingProps = HTMLAttributes<HTMLHeadingElement> & { children?: ReactNode }
+type PreProps = HTMLAttributes<HTMLPreElement> & { children?: ReactNode; 'data-language'?: string }
 
 /**
  * 章节永久链接：rehype-slug 已在构建期把 id 写进 h2/h3，这里补一枚空的 <a>。
@@ -32,6 +33,22 @@ function heading(Tag: 'h2' | 'h3') {
       </Tag>
     )
   }
+}
+
+/**
+ * 代码块的语言标签在构建期渲染。此前它由 CodeBlockEnhancer 在客户端注入，于是关掉 JS
+ * 或打印时（[data-js-only] 整块摘除）代码块顶部那条 48px 顶带是空的。
+ * 这里只挂 className，样式住在 globals.css 的 .code-lang —— 与本文件「不写行内样式」
+ * 的口径一致。
+ */
+function CodeBlockPre({ children, ...props }: PreProps) {
+  const lang = props['data-language']
+  return (
+    <pre {...props}>
+      {lang && <span className="code-lang">{lang}</span>}
+      {children}
+    </pre>
+  )
 }
 
 /**
@@ -69,6 +86,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     },
     h2: heading('h2'),
     h3: heading('h3'),
+    pre: CodeBlockPre,
     ...components,
   }
 }

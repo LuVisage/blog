@@ -32,25 +32,14 @@ export function CodeBlockEnhancer({ children }: { children: React.ReactNode }) {
       const code = figure.querySelector('code')
       if (!pre || !code) return
 
-      figure.style.position = 'relative'
-
-      const lang = figure.dataset.language || code.dataset.language || ''
-      if (lang) {
-        const label = document.createElement('span')
-        label.className =
-          'absolute top-2 left-3 z-10 px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wider pointer-events-none'
-        label.style.backgroundColor = 'var(--demo-chip)'
-        label.style.color = 'var(--demo-muted)'
-        label.textContent = lang
-        figure.appendChild(label)
-      }
-
+      // 语言标签不在这里注入：它已由 mdx-components 的 pre 映射在构建期渲染成 .code-lang，
+      // 无 JS / 打印时也在。figure 的 position: relative 同样改由 CSS 承担。
       // .code-copy 在 hover:none 的设备上常驻可见：group-hover 的 opacity-0
       // 在触屏上等于永久隐身。淡入交给 .pressable（无层，会赢过 utility，
       // 所以这里不再挂 transition-*）。
       const btn = document.createElement('button')
       btn.className =
-        'code-copy pressable absolute top-2 right-2 z-10 p-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+        'code-copy pressable absolute top-2 right-2 z-10 p-2.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
       const paint = (bg: string, fg: string) => {
         btn.style.backgroundColor = bg
         btn.style.color = fg
