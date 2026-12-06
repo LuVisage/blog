@@ -3127,4 +3127,4 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 在 `await browser.close()` 之后加 `await stop()`，失败分支 `process.exit(1)` 之前服务已收尾。
 - 闸门基线：`npm run check` rc=0（check-verify.log；`check:ui` 扫 128 个源文件 · 违规 0 处 0 类；eslint 仍只有 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-verify.log）。
 - 实机验证：8126 空闲时直接跑四个探针（自启动）—— batchA / B / C / D 全部 PASS，跑完 8126 已释放；四个文件 `node --check` 全 exit=0。
-- 遗留：`ensureOrigin()` 的另两条路径（ORIGIN 覆盖、复用已起服务）本轮未对批 A–D 单独复跑 —— 它们与 batchE / batchF-shots / zm-interact 共用同一个函数，那两条路径已在 §11.71 实机验证。
+- 补验（提交后追加，替代原遗留）：`ensureOrigin()` 的另两条路径已对批 A–D 单独复跑 —— 复用已起服务（手动起 8126、`ORIGIN` 不设）与 `ORIGIN` 覆盖（服务起在 8131）各四个探针全部 PASS；两条路径下手动起的服务进程在探针跑完后仍存活、无 `EADDRINUSE`，即确实复用而未重复起服务；四个文件 grep 无写死的 `127.0.0.1` / `8126` / `localhost`。原「本轮未对批 A–D 单独复跑」的遗留作废。
