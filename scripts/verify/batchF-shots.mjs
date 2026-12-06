@@ -1,8 +1,10 @@
 // 去 AI 味（批 F）目检截图：首页 / 关于 / 订阅 / 404，亮色 1440 与暗色 1440。
-// 运行前需要一个把 out/ 以 /blog 为前缀提供的静态服务：默认 http://127.0.0.1:8126/blog，
-// 用 ORIGIN 覆盖；截图默认落在本脚本所在目录，用 SHOTS_OUT 覆盖。
+// 不需要另起服务：没有 ORIGIN 且默认地址无响应时，会自己用 serve-out.mjs 把 out/ 起起来。
+// 截图默认落在本脚本所在目录，用 SHOTS_OUT 覆盖。
+// 前置条件只有两条：仓库根跑过 npm run build（out/ 存在）、本机有 playwright-core。
 import { dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { ensureOrigin } from './serve-out.mjs'
 
 // Playwright 不在 package.json 里（静态站不需要浏览器依赖）：默认按包名解析，
 // 解析不到时用 PLAYWRIGHT_CORE 指向本机装好的 playwright-core 入口（可写绝对路径）。
@@ -20,7 +22,7 @@ try {
 }
 
 const EXE = process.env.PLAYWRIGHT_EXE || undefined
-const O = process.env.ORIGIN || 'http://127.0.0.1:8126/blog'
+const { origin: O, stop } = await ensureOrigin()
 const OUT = process.env.SHOTS_OUT || dirname(fileURLToPath(import.meta.url))
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] })
@@ -66,4 +68,5 @@ for (const scheme of ['light', 'dark']) {
 }
 
 await browser.close()
+await stop()
 console.log('截图完成')

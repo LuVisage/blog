@@ -8,10 +8,12 @@
  * 旧「首屏 ≥3 行起 / ≥2 行完整」是列表主导版面的密度，A 方向首屏由巨字主张 + 右栏 LATEST
  * 承担内容入口，密度阈值以收紧 hero 后的实测为准（01 标题入首屏、≥2 行起 / ≥1 行完整）。
  *   node scripts/verify/zm-interact.mjs
- * 运行前需要一个把 out/ 以 /blog 为前缀提供的静态服务：默认 http://127.0.0.1:8126/blog，用 ORIGIN 覆盖。
+ * 不需要另起服务：没有 ORIGIN 且默认地址无响应时，会自己用 serve-out.mjs 把 out/ 起起来。
+ * 前置条件只有两条：仓库根跑过 npm run build（out/ 存在）、本机有 playwright-core。
  */
 import { pathToFileURL } from 'node:url'
 import { SITE } from '../../lib/constants.ts'
+import { ensureOrigin } from './serve-out.mjs'
 
 // Playwright 不在 package.json 里（静态站不需要浏览器依赖）：默认按包名解析，
 // 解析不到时用 PLAYWRIGHT_CORE 指向本机装好的 playwright-core 入口（可写绝对路径）。
@@ -29,7 +31,7 @@ try {
 }
 
 const EXE = process.env.PLAYWRIGHT_EXE || undefined
-const ORIGIN = process.env.ORIGIN || 'http://127.0.0.1:8126/blog'
+const { origin: ORIGIN, stop } = await ensureOrigin()
 const browser = await chromium.launch({ executablePath: EXE })
 const fails = []
 const note = (ok, msg) => { if (!ok) fails.push(msg); console.log(`${ok ? 'ok  ' : 'FAIL'}  ${msg}`) }
@@ -246,5 +248,6 @@ const focusedInput = (page) => page.evaluate((s) => document.activeElement === d
 }
 
 await browser.close()
+await stop()
 console.log(fails.length ? `\n${fails.length} FAIL` : '\n全部通过')
 process.exit(fails.length ? 1 : 0)

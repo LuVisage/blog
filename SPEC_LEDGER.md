@@ -3080,3 +3080,23 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 仓库内这三个脚本仍需外部静态服务（把 `out/` 以 `/blog` 为前缀提供，默认 `http://127.0.0.1:8126/blog`）；`ui-concepts/verify/serve-out.mjs` **未**纳入版本管理，仓库外的原件也未删。
   - 仓库内副本与仓库外原件现在是两份，后续改动需要同步（本次只改了路径相关部分，断言逻辑一致）。
   - `zm-interact.mjs` 直接 `import` 仓库的 `lib/constants.ts`，依赖 Node 原生类型剥离（当前 Node 24 可用）。
+
+## 11.71 验证脚本自足化：serve-out 纳入 + 探针自起服务（批次 86）
+
+- 作者原话（任务书）：「把 ui-concepts/verify/serve-out.mjs 也拷进 scripts/verify/ 并改成可移植写法，让三个探针 clone 下来就能跑；改完照旧跑 check、build 和三个探针，然后提交并推送到 origin/main。」
+- 背景：§11.70 把三个探针纳入版本管理后，它们仍需仓库外的 serve-out.mjs 起静态服务，clone 下来跑不通。
+- 改动：
+  - 新增 `scripts/verify/serve-out.mjs`：原文件本身没有本机路径（只用 node:http / node:path），可移植化集中在三处 —— 默认值与探针对齐（`--root` 默认仓库的 `out/`、`--port` 默认 8126、`--strip` 默认 blog，另加 `--no-strip`）；监听地址从 `listen(PORT)`（全部网卡）收窄为只听 `127.0.0.1`；拆出 `startServer()` 与 `ensureOrigin()` 两个导出，CLI 行为用 `import.meta.main` 守卫（Node 24.14 实测：直接运行 true、被导入 false）。
+  - `ensureOrigin()` 三条路径：1) 环境变量 `ORIGIN` 给出则用它、不起服务；2) 默认地址已有响应则复用（手动起过服务的情况）；3) 都没有则自己起一个，结束时由 `stop()` 收尾（`closeAllConnections()` + `close()`）。`out/index.html` 不存在时提示先 `npm run build` 并 exit 1。
+  - 三个探针各自 `import { ensureOrigin } from './serve-out.mjs'`，把原来的 `process.env.ORIGIN || 'http://127.0.0.1:8126/blog'` 换成 `const { origin: O, stop } = await ensureOrigin()`，结束前 `await stop()`；头部注释改为「不需要另起服务」，前置条件写明只有「跑过 npm run build」与「本机有 playwright-core」两条。
+  - 顺手修一处存量：batchE-verify 第 3 段用写死的 `http://127.0.0.1:8126${href}` 跳课时页，`ORIGIN` 覆盖时这一段会打回默认端口；改为 `new URL(href, O).href`。
+- 闸门基线：`npm run check` rc=0（check-verify.log；`check:ui` 扫 128 个源文件 · 违规 0 处 0 类；eslint 仍只有 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-verify.log）。
+- 实机验证（四条路径全绿）：
+  - 自启动：8126 空闲时直接跑三个探针 —— batchE-verify PASS（8 条）、zm-interact 全部通过、batchF-shots 首屏 `heroBottom 583` / `rowTops [660,795,930]` / `sideChildren 2` / `seal 0` / `figures 0`；跑完 8126 已释放。
+  - 复用手动服务：先 `node scripts/verify/serve-out.mjs`（CLI 默认参数）再跑 batchE-verify，PASS，不重复起。
+  - ORIGIN 覆盖：服务起在 8131 + `ORIGIN=http://127.0.0.1:8131/blog`，batchE-verify PASS（这条同时验证了上面那处写死端口的修复）。
+  - out/ 缺失：`ensureOrigin({ root: 'C:/nonexistent-out' })` 打印「找不到 …/index.html —— 先在仓库根跑 npm run build。」并 exit 1。
+- 遗留：
+  - 「clone 下来就能跑」仍需先 `npm ci` 与 `npm run build`（`out/` 不进版本库），以及本机有 playwright-core（`PLAYWRIGHT_CORE` / `PLAYWRIGHT_EXE` 或全局安装）；Playwright 依赖按站主决定不进 `package.json`。
+  - 仓库内四个文件与仓库外 `ui-concepts/verify/` 的原件现在是两份；仓库外那份 serve-out.mjs 仍保留（绑全部网卡、默认端口 8123、无导出），两边行为已不同。
+  - `ensureOrigin` 的自启动固定用 8126，端口被别的进程占用时会以 EADDRINUSE 抛出，未做自动换端口。

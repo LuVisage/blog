@@ -1,6 +1,8 @@
 // 课时页面包屑（批 E）实机验证：只读 + 运行时注入。
-// 运行前需要一个把 out/ 以 /blog 为前缀提供的静态服务：默认 http://127.0.0.1:8126/blog，用 ORIGIN 覆盖。
+// 不需要另起服务：没有 ORIGIN 且默认地址无响应时，会自己用 serve-out.mjs 把 out/ 起起来。
+// 前置条件只有两条：仓库根跑过 npm run build（out/ 存在）、本机有 playwright-core。
 import { pathToFileURL } from 'node:url'
+import { ensureOrigin } from './serve-out.mjs'
 
 // Playwright 不在 package.json 里（静态站不需要浏览器依赖）：默认按包名解析，
 // 解析不到时用 PLAYWRIGHT_CORE 指向本机装好的 playwright-core 入口（可写绝对路径）。
@@ -18,7 +20,7 @@ try {
 }
 
 const EXE = process.env.PLAYWRIGHT_EXE || undefined
-const O = process.env.ORIGIN || 'http://127.0.0.1:8126/blog'
+const { origin: O, stop } = await ensureOrigin()
 
 const fails = []
 const ok = (label, cond, detail = '') => {
@@ -98,7 +100,7 @@ const readCrumb = () =>
       ok(`[课时页] ${course} 找到一课`, false, '课程页上没有课时链接')
       continue
     }
-    await page.goto(`http://127.0.0.1:8126${href}`, { waitUntil: 'load', timeout: 60000 })
+    await page.goto(new URL(href, O).href, { waitUntil: 'load', timeout: 60000 })
     await page.waitForTimeout(300)
     const b = await readCrumb()
     ok(`[课时页] ${course} 第三级是「${name}」，且链到该课目录`,
@@ -131,6 +133,7 @@ const readCrumb = () =>
 
 await ctx.close()
 await browser.close()
+await stop()
 
 console.log('')
 if (fails.length) {
