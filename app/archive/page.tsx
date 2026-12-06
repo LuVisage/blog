@@ -49,7 +49,7 @@ export default function ArchivePage() {
           <div className="shead" style={{ flexWrap: 'wrap' }}>
             <span className="snum" aria-hidden="true">01</span>
             <h2>写作日历</h2>
-            <span className="smeta">DISTRIBUTION · {activeMonths} 个活跃月份</span>
+            <span className="smeta">{activeMonths} 个活跃月份</span>
           </div>
           <PostsCalendar posts={allPosts} />
         </section>

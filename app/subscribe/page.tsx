@@ -39,7 +39,7 @@ export default function SubscribePage() {
         <div className="shead" style={{ flexWrap: 'wrap' }}>
           <span className="snum" aria-hidden="true">01</span>
           <h2 style={{ margin: 0 }}>三个订阅源</h2>
-          <span className="smeta">FEEDS · 全文输出</span>
+          <span className="smeta">全文输出</span>
         </div>
         <div className="slash-page__rows">
           {feeds.map((feed) => (
@@ -55,8 +55,8 @@ export default function SubscribePage() {
       <section>
         <div className="shead" style={{ flexWrap: 'wrap' }}>
           <span className="snum" aria-hidden="true">02</span>
-          <h2 style={{ margin: 0 }}>一键复制</h2>
-          <span className="smeta">COPY · 粘贴进阅读器</span>
+          <h2 style={{ margin: 0 }}>复制地址</h2>
+          <span className="smeta">粘贴进阅读器</span>
         </div>
         <div className="slash-page__card">
           <SubscribeCard bare />
@@ -67,7 +67,7 @@ export default function SubscribePage() {
         <div className="shead" style={{ flexWrap: 'wrap' }}>
           <span className="snum" aria-hidden="true">03</span>
           <h2 style={{ margin: 0 }}>常见阅读器</h2>
-          <span className="smeta">READERS · {pad(READERS.length)} 个</span>
+          <span className="smeta">{READERS.length} 个</span>
         </div>
         <ul className="slash-page__list">
           {READERS.map((reader, i) => (
@@ -83,7 +83,7 @@ export default function SubscribePage() {
         <div className="shead" style={{ flexWrap: 'wrap' }}>
           <span className="snum" aria-hidden="true">04</span>
           <h2 style={{ margin: 0 }}>没有邮件列表</h2>
-          <span className="smeta">NO EMAIL · 不收集地址</span>
+          <span className="smeta">不收集地址</span>
         </div>
         <p>
           本站是纯静态站点，不收集邮箱，也不会给你发信；想退订，把源从阅读器里删掉就好。

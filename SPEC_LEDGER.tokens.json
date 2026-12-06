@@ -173,7 +173,7 @@
     "motion": [
       "档位 0 / 200 / 300 / 400 / 500 / 800 / 1200ms（与 scripts/ui-discipline.mjs 的 ALLOW_MS 逐字一致；0 是 reduce 归零档）；缓动 ease / cubic-bezier(0.16,1,0.3,1)；只动 transform / opacity / color 系",
       "两处点名例外（scripts/ui-discipline.mjs EXCEPT）：.range-control::-webkit-slider-runnable-track 渐变轨、.reading-progress__fill linear（scroll-driven）",
-      "20 个 @keyframes（codeFlash / fadeOut / fadeUp / mediaFade / noteIn / panelUp / reading-progress-grow / riseIn / rotate / scaleIn / skeleton-sweep / slideDown / staggerIn / stampIn / targetFlash / themeOverlayIn / themeOverlayOut / tickIn / vt-in / vt-out），其中 rotate 由 .animate-spin 复活引用；reduce 一处收口：通用 0.01ms + 入场 animation:none + 颜色反馈保留 + VT 伪元素点名归零"
+      "19 个 @keyframes（codeFlash / fadeOut / fadeUp / mediaFade / noteIn / panelUp / reading-progress-grow / riseIn / rotate / scaleIn / skeleton-sweep / slideDown / staggerIn / targetFlash / themeOverlayIn / themeOverlayOut / tickIn / vt-in / vt-out），其中 rotate 由 .animate-spin 复活引用；stampIn 随首页方印「跑通」下线一并删除；reduce 一处收口：通用 0.01ms + 入场 animation:none + 颜色反馈保留 + VT 伪元素点名归零"
     ],
     "history": "本文件第 5 轮旧基线（are.na 灰阶 + indigo #3d46c2 + 深蓝页脚 #00075f + 3px 圆角 + 0 0 20px 阴影）与第 14 轮 Apple 层均已废弃；ZK 减法、ZL 重写、ZM 首屏与第 28 轮（批 A–D，台账 §11.64–§11.67）之后的现行基线以本文件机械字段为准，逐轮归因见 SPEC_LEDGER §11.46–§11.67。本文件此前整体过期（D-61），本轮按 app/globals.css 机械导出重写。"
   }

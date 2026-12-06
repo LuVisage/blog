@@ -53,7 +53,7 @@ export default function UsesPage() {
         <div className="shead" style={{ flexWrap: 'wrap' }}>
           <span className="snum" aria-hidden="true">{pad(groups.length + 1)}</span>
           <h2 style={{ margin: 0 }}>说明</h2>
-          <span className="smeta">COLOPHON · 跟着仓库走</span>
+          <span className="smeta">跟着仓库走</span>
         </div>
         <p className="slash-page__note">
           这份清单跟着仓库走：框架与库的版本可在 package.json 里逐项核对，发布流程写在 GitHub Actions 里。

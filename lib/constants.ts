@@ -45,7 +45,7 @@ export const THEME_COLORS = {
 
 export const SITE = {
   title: 'LuVisage',
-  description: '记录AI领域的探索与工程实践，涵盖CV、NLP、大模型、智能体等方向。从需求拆解、方案选型，到代码实现、测试验收，完整留存实践中的思考与经验。',
+  description: 'AI 算法、大模型与 Agent 的实现笔记。每篇附能跑的代码和验收命令。',
   url: `${SITE_ORIGIN}${DEPLOY_BASE_PATH}`,
   repo: 'https://github.com/LuVisage/blog',
   author: {
@@ -184,17 +184,17 @@ export const PROJECTS: Project[] = [
 export const NOW = {
   personalNote: '',
   focus: [
-    'AI 算法：CV、NLP 与深度学习实践',
+    'AI 算法：CV、NLP 与深度学习',
     '大模型应用：RAG、工具调用与工程化',
     'AI Agent 架构与多 Agent 协作',
-    '技术写作：把跑通的东西讲清楚',
+    '技术写作：记录实现过程与踩过的坑',
   ],
 } as const
 
 // ─── /uses：本站技术栈 ───────────────────────────────────
 
 export const USES = {
-  note: '以下是本站实际使用的技术栈，可在 package.json 与仓库配置里逐项核对。个人设备与常用软件可在 lib/constants.ts 的 USES 里补充。',
+  note: '以下是本站实际使用的技术栈，可在 package.json 与仓库配置里逐项核对。',
   groups: [
     { label: '框架与语言', items: ['Next.js 15 · App Router / 静态导出', 'React 19', 'TypeScript 5.7'] },
     { label: '内容与排版', items: ['MDX + gray-matter', 'Tailwind CSS 3.4', 'Shiki（rehype-pretty-code）', 'KaTeX'] },
@@ -208,17 +208,17 @@ export const USES = {
 export const ABOUT = {
   greeting: '你好，我是 LuVisage',
   title: 'AI 算法 · 大模型 · Agent',
-  shortBio: '记录AI领域的探索与工程实践，涵盖CV、NLP、大模型、智能体等方向。',
-  bio: '记录AI领域的探索与工程实践，涵盖CV、NLP、大模型、智能体等方向。从需求拆解、方案选型，到代码实现、测试验收，完整留存实践中的思考与经验。',
+  bio: 'AI 算法、大模型与 Agent 的实现笔记。',
   focusAreas: [
-    { icon: 'brain', title: 'AI 算法', desc: '计算机视觉、自然语言处理与深度学习实践' },
-    { icon: 'brain', title: '大模型应用', desc: 'Prompt Engineering、RAG、Fine-tuning' },
-    { icon: 'robot', title: 'AI Agent 架构', desc: '多 Agent 协作、工具调用、Agent 框架' },
-    { icon: 'tools', title: '工程与工具链', desc: '框架评测、开发效率、跑通与验收' },
-    { icon: 'pencil', title: '技术写作', desc: '把复杂的 AI 概念用通俗的语言讲清楚' },
+    // 副句按站内真实内容写（5 门课 + 文章标签），每句带一个具体判断，不用枚举式模板腔。
+    { icon: 'brain', title: 'AI 算法', desc: '从传统机器学习到 Transformer，17 周课程每一步都自己实现一遍。' },
+    { icon: 'brain', title: '大模型应用', desc: '混合检索和向量召回没调对，微调基本白做。' },
+    { icon: 'robot', title: 'AI Agent 架构', desc: '40 天 Agent 路线图：多智能体协作、工作流编排与工具测评。' },
+    { icon: 'tools', title: '工程与工具链', desc: '把 Python 写成能上线的服务：工程化、后端、Docker 与 Git。' },
+    { icon: 'pencil', title: '技术写作', desc: '先说我踩了哪个坑，再给能跑的代码。' },
   ],
   skills: ['Python', 'TypeScript', 'React', 'Next.js', 'LangChain', 'OpenAI API', 'Docker', 'Git'],
   timeline: [
-    { year: '2026', title: '搭建个人博客', description: '用 Next.js 构建技术写作平台，记录从算法到工程的实践' },
+    { year: '2026', title: '搭建个人博客', description: '用 Next.js 搭了这个站' },
   ],
 }

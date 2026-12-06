@@ -751,7 +751,7 @@ html, body { overflow-x: clip; }
 /* 等宽数字：凡会成列出现的日期、编号、计数、课时、统计，一律锁 tabular，
    翻页或计数更新时数字不左右蹿；标题族仍保留 lining-nums（见 §21）。 */
 :is(.daynum, .snum, .smeta, .course-scale, .week-h, .accept-note,
-    .learn-static, .a-cat, .a-ser, .a-tags, .side-k, .side-meta,
+    .a-cat, .a-ser, .a-tags, .side-k, .side-meta,
     .pmeta-row, .post-nav__date, .toc-note, .ser-list .mono,
     .dark-note, .psub-note, .hintline, .feed small, .ser-count small,
     .idx a i, .wm-sub, .mast-search kbd, .apple-pagination__ellipsis) {
@@ -2022,34 +2022,6 @@ figure[data-rehype-pretty-code-figure]:hover {
   border-radius: var(--radius-lg);
   padding: var(--space-20);
 }
-/* 印章：母题「跑通」的落款章。竖排两字、微旋 -3deg 像手盖；
-   入场只动 transform/opacity，reduce 档由全域归零接管。 */
-.seal {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: var(--on-accent);
-  font-family: var(--font-serif);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 2px;
-  writing-mode: vertical-rl;
-  transform: rotate(-3deg);
-  animation: stampIn 400ms var(--ease-out) 500ms both;
-}
-@keyframes stampIn {
-  from { opacity: 0; transform: rotate(-3deg) scale(1.7); }
-  to { opacity: 1; transform: rotate(-3deg) scale(1); }
-}
-
 /* 裁切 mark：四角印刷套准标记（参照 yihui.org 的页角刀线）。
    pointer-events:none 不参与命中测试，焦点闸与点击都不受影响；窄屏摘掉。 */
 .crop-marks { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
@@ -2074,7 +2046,9 @@ figure[data-rehype-pretty-code-figure]:hover {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--accent-text);
+  /* 编号是结构标记，不该比节标题更抢眼：此前用强调红，全站每个栏头都挂一枚红章，
+     红色密度压过内容。改用 faint 后编号退回它该有的层级。 */
+  color: var(--faint);
   flex-shrink: 0;
 }
 .shead h2 {
@@ -2276,7 +2250,6 @@ a.a-cat:hover { color: var(--accent-text); }
 }
 .cr-day .daynum { min-width: 52px; }
 .cr-day .check { margin-left: auto; }
-.learn-static { margin-top: var(--space-24); font-family: var(--font-mono); font-size: 11px; line-height: 1.8; color: var(--muted); }
 
 /* 系列栏目：真实计数巨字。 */
 .ser-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-48); }

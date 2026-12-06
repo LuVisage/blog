@@ -3015,3 +3015,50 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - `public/sitemap.xml` 仍被 prebuild 刷新 lastmod（既有副作用）。
 - 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
 - CRLF 归一：SPEC_LEDGER.md。
+
+## 11.68 课时页面包屑（批次 83 · 批 D 评审遗留项的收口）
+
+- 作者原话（任务书）：「给课时页也补上面包屑（首页 / 教程 / 课程名 / DAY N），改完照旧跑 check 和 build。」
+- 背景：批 D 的独立评审指出课时页（268 张）只有一条「教程目录」回链，层级在最深一层断掉；当时记为未采纳（超出 P2-14 的 PageMasthead 范围）。本批单独收口。
+- 改动：`components/learn/lesson-view.tsx` 在 `<ReadingProgress />` 之后、「教程目录」规线条之前插入 `<Breadcrumb>`（复用批 D 的 `components/breadcrumb.tsx`，整块带 `data-pagefind-ignore`）；四级 href 依次是 `/`、`/learn`、`COURSES[course].path`，末项不带 href。随查手册（`kind: reference`，29 篇）没有天编号，末项如实写「随查手册」，不编造 DAY N。
+- 课程名归一：新增 `lib/courses.ts` 的 `COURSE_NAMES`（client-safe 的课程身份模块），取值取 `/learn` 的 `CARDS`（那一页自述为名称来源）。**§11.49 的 `lib/` 冻结本轮例外放行一处**：`lib/courses.ts` 追加一个导出常量，不改任何现有导出签名。
+- 已知漂移（如实记）：`app/page.tsx:23` 与 `app/categories/page.tsx:18` 各有一份本地 `COURSE_NAMES`，与新表在三处不同（ml 带不带「17 周」、backend 尾字、csp 带不带「20 天」）。本批**没有合并这两份**，面包屑只读 `lib/courses.ts`；三处口径不一致仍在。
+- 闸门基线：`npm run check` rc=0（check-batchE.log；`check:ui` 扫 128 个源文件 · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 索引 **329** 页（与批 D 相同 —— 面包屑不新增页面），产物审计通过（build-batchE.log）。
+- 实机验证（`ui-concepts/verify/batchE-verify.mjs`，日志 `batchE-verify.log`，rc=0 全绿，8 条断言）：顺序课时页 4 级（首页 / 教程 / 工具箱 · 开发工具链 / Day 46）、末项 `aria-current="page"`、面包屑底边在「教程目录」规线条之上；随查手册末项「随查手册」；五门课各取一课，第三级都是该课名字且链到该课目录；pagefind 索引正文 2884 字，不含「首页」也不含课程名。产物级扫描：268 张课时页 268 张都有面包屑。
+- 如实记录的失败（首跑）：验证脚本首跑 7 条全 FAIL，原因是我用 `li.textContent` 读标签，把 `<span aria-hidden="true">/</span>` 分隔符也算了进去（标签读成「/教程」「/Day 46」）。**判据错在我，实现是对的**；改成只取链接或当前项的文字后重跑通过。
+- 遗留：`app/page.tsx` / `app/categories/page.tsx` 的两份本地课程名未合并；课时页的 eyebrow 行已有「Day N」，与面包屑末项同页重复。
+- 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
+- CRLF 归一：SPEC_LEDGER.md。
+
+## 11.69 去 AI 味：文案与视觉减法（批次 84）
+
+- 作者原话（任务书）：「以你的审美重新审视并优化博客，去掉 AI 味。」随后确认范围：文案 + 视觉减法；「算法要跑通 / 工程要验收。」整句删掉；首页巨字「问题不大，/我们再来！」保留；课程内容（268 篇课文与课程页导语）不动。
+- 判定标准：装饰与口号不得压过内容；同一句话不得在一屏内重复；删除后不得留下撑不起的骨架。
+- 第一轮（文案 + 元数据）：
+  - `lib/constants.ts`：`SITE.description` 改为「AI 算法、大模型与 Agent 的实现笔记。每篇附能跑的代码和验收命令。」；`ABOUT.bio` / `ABOUT.focusAreas[].desc` / `ABOUT.timeline[0].description` / `NOW.focus` / `USES.note` 去口号腔。
+  - 关于页删掉巨字口号与「我相信…」自述段；`app/page.tsx` 删掉 `.seal` 方印「跑通」、hero 侧栏 `FigurePlate`（city-band）与 `learn-static` 段；`app/globals.css` 同步删 `.seal` 规则、`@keyframes stampIn`、`.learn-static`（@keyframes 20 降到 19）；`SPEC_LEDGER.tokens.json` 的 `notes.motion` 记 19 个。
+  - 各页 smeta 去英文标签（`FOCUS` / `STACK` / `TIMELINE` / `MANIFESTO` / `LATEST` 等），改为中文或直接删；`app/friends/page.tsx` 的 lead、`app/not-found.tsx` 的结尾句、`components/footer.tsx` 的「运行时解码」、`README.md` 的口号同步改写。
+  - OG 卡（`ui-concepts/verify/og-card.mjs` + `public/og-default.{png,svg}`）改写并重生成：眉题 `LUVISAGE`、主标「AI 算法 / 大模型 · Agent」、说明两行新文案、删方印。
+- 第二轮（依据 `qwenwork_media_read` 的批判性视觉评审，共四轮）：
+  - 关于页「01 自述」删剩一句、撑不起章节：整节删除，bio 上提为 `PageMasthead` 的 `lead`，编号顺延（01 关注方向 / 02 技术栈 / 03 时间线）；关注方向列表去掉 `.check` 勾选框（该符号在课程卡里表示「附验收命令」，用在兴趣方向上是语义误用），首页 04 黑带同一处 `.check lt` 一并删。
+  - 同一句话站内出现三次：`ABOUT.bio` 缩为「AI 算法、大模型与 Agent 的实现笔记。」，长句只留 `SITE.description` / meta / OG / README；删除死代码 `ABOUT.shortBio`（全仓仅定义处，0 引用）。
+  - 关于页刊头计数「5 个方向」与章节 smeta 重复、且与 01/02/03 不对应：删掉刊头计数。
+  - OG 卡三栏（文章 / 教程 / 归档）去掉编号后悬空、像没做完的导航：整行删除，说明两行由 22px 放大到 24px，底部加一条发丝线压住留白。
+  - 页脚 eyebrow 与首页 hero 眉题都在重复「AI 算法 · 大模型 · Agent」：页脚那条删除（连同 `ABOUT` 的 import），hero 眉题缩为只剩站点名（导航副题在 xl 档已写同一句）。
+  - 栏头编号 `.snum` 原用强调红，全站每个栏头挂一枚红章、红色密度压过内容：改为 `--faint`。
+- 闸门基线：`npm run check` rc=0（check-batchF.log；`check:ui` 扫 128 个源文件 · 19 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 索引 329 页，产物审计通过（build-batchF.log）。
+- 实机验证：`batchD-verify.mjs` rc=0 全绿（19 条）、`batchE-verify.mjs` rc=0 全绿（8 条）、`zm-interact.mjs` 全绿；`batchF-shots.mjs` 实测首页首屏 `heroBottom 583`、`rowTops [660,795,930]`、`sideChildren 2`、`seal 0`、`figures 0`（批 78 记录的首行 top 为 731，现为 660）。产物扫描：`算法要跑通` / `工程要验收` / `运行时解码` / `class="seal"` / `class="check lt"` 在 `out/` 命中 0；关于页产物无「自述」、`.snum` 3 处、`.check` 0 处。
+- 如实记录的失败：
+  - `og-card.mjs` 首次重生成时我把它放在仓库根目录执行，报 `MODULE_NOT_FOUND`（脚本在 `ui-concepts/verify/`），改为正确工作目录后成功。
+  - `zm-interact.mjs` 复跑出现 1 条 FAIL「暗色缀字随模式翻色」。查明是存量断言漂移：暗色 `--color-primary` 现为 `#F0A095`（rgb(240,160,149)），脚本期望的是旧值 `#FF6B5E`（rgb(255,107,94)）；本次 diff 未触碰任何色值定义（`git diff -- app/globals.css` 只删了 `.seal` / `.learn-static` 里对 `--color-primary` 的引用）。断言已同步为现行值，复跑全绿。
+- 评审未采纳并记理由：
+  - 首页巨字「问题不大，/我们再来！」被判为全站最大 AI 味元素 —— 作者明确要求保留，不动。
+  - 导航 01-08 全编号被判机械 —— 属批 C 刚扩到 8 项的既有结构，改动面超出「减法」，留给站主定。
+  - `.shead` 双横线密度、文章行「16 分钟」字号与分组、hero 右栏下半段悬空、关于页头像在首屏偏重 —— 均为观感建议，未动。
+- 遗留（需站主定）：
+  - 「关注方向」5 句副句原为枚举式模板腔（「CV、NLP 与深度学习」等），评审判定这是全站 AI 味的主要来源。站主选择「按站内现有内容起草」：已按 5 门课与文章标签起草 5 句写入 `lib/constants.ts`（AI 算法 / 从传统机器学习到 Transformer，17 周课程每一步都自己实现一遍；大模型应用 / 混合检索和向量召回没调对，微调基本白做；AI Agent 架构 / 40 天 Agent 路线图：多智能体协作、工作流编排与工具测评；工程与工具链 / 把 Python 写成能上线的服务：工程化、后端、Docker 与 Git；技术写作 / 先说我踩了哪个坑，再给能跑的代码），闸门复跑 rc=0。站主随后要求第 2 句与第 5 句更口语化，已改为现文并再次复跑 check / build（rc=0）；第 1、3、4 句未动。
+  - 关于页副题与 OG 卡说明逐字相同（同一句 `ABOUT.bio`），可接受但未再拆。
+  - 首页右栏 LATEST 卡片的文章与下方 01 区块首行同文（结构性的指针重复），评审判定可接受。
+  - 批 D / 批 E 的遗留项（两份本地 `COURSE_NAMES` 未合并、`tag-index.tsx` 未 URL 编码、`yearIdx` warning、课时页 eyebrow 与面包屑末项重复等）仍原样。
+- 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
+- CRLF 归一：SPEC_LEDGER.md。

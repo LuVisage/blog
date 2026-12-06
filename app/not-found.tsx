@@ -30,7 +30,6 @@ export default function NotFound() {
           <p className="heading-2 mt-6">这个地址上没有内容。</p>
           <p className="body-md mt-3 max-w-md">
             页面可能改名了、删掉了，或者链接里有一个字符不对。
-            下面的栏目都在正常运作，从那里进去更可靠。
           </p>
           <div className="flex flex-wrap items-center gap-3 mt-8">
             <Link href="/" className="btn-primary">回到首页</Link>

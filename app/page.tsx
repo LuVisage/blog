@@ -6,7 +6,6 @@ import { getAllPosts, getAllSeries, getPostsBySeries } from '@/lib/posts'
 import { COURSES, COURSE_IDS, getCurriculumStats, getWeeks, getAllLessons, lessonHref, type CourseId } from '@/lib/curriculum'
 import { SITE, ABOUT, SOCIAL_LINKS, EMAIL_OBFUSCATED, basePathUrl } from '@/lib/constants'
 import { EditorialList } from '@/components/editorial-list'
-import { FigurePlate } from '@/components/figure-plate'
 import { ObfuscatedEmailIcon } from '@/components/obfuscated-email'
 
 /**
@@ -69,7 +68,9 @@ export default function HomePage() {
       <section className="hero" aria-label="作者与主张">
         <div className="hero-grid">
           <div className="hero-main">
-            <p className="hero-eyebrow">{SITE.title} — {ABOUT.title}</p>
+            {/* 眉题只留站点名：导航副题（xl 可见）已经写了「AI 算法 · 大模型 · Agent」，
+                同一屏里再写一遍就是纯重复。 */}
+            <p className="hero-eyebrow">{SITE.title}</p>
             <div className="hero-creed">
               <img
                 className="hero-photo"
@@ -108,19 +109,12 @@ export default function HomePage() {
                 </>
               )}
               <Link href="/posts" className="side-more no-underline">全部 {pad(allPosts.length)} 篇 <span aria-hidden="true">↓</span></Link>
-              <span className="seal" aria-hidden="true">跑通</span>
             </div>
             <div>
               <p className="side-k">LEARN · {pad(COURSE_IDS.length)} 门</p>
-              <p className="side-note">每步附验收命令 · 共 {totalLessons} 课次。</p>
-              <Link href="/learn" className="side-more no-underline">跟一个 DAY <span aria-hidden="true">↓</span></Link>
+              <p className="side-note">共 {totalLessons} 课次，每课附验收命令。</p>
+              <Link href="/learn" className="side-more no-underline">开始第一课 <span aria-hidden="true">↓</span></Link>
             </div>
-            <FigurePlate
-              src="/fig/city-band.webp"
-              alt="像素画风的夜城横幅：绿色夜空下的厂房屋顶、脚手架与点点窗灯"
-              width={1084}
-              height={416}
-            />
           </aside>
         </div>
       </section>
@@ -131,7 +125,7 @@ export default function HomePage() {
           <span className="snum" aria-hidden="true">01</span>
           <h2 id="latest-title">最新文章</h2>
           <span className="smeta">
-            LATEST · 最新 {pad(latestPosts.length)} 篇 · 日期倒序 · <Link href="/posts">全部 →</Link>
+            最新 {latestPosts.length} 篇 · <Link href="/posts">全部 →</Link>
           </span>
         </div>
         <EditorialList posts={latestPosts} />
@@ -143,7 +137,7 @@ export default function HomePage() {
           <span className="snum" aria-hidden="true">02</span>
           <h2 id="learn-title">交互教程</h2>
           <span className="smeta">
-            LEARN / CURRICULUM / TOOLBOX · {pad(COURSE_IDS.length)} 门 · <Link href="/learn">进入 →</Link>
+            {COURSE_IDS.length} 门课 · <Link href="/learn">进入 →</Link>
           </span>
         </div>
 
@@ -180,7 +174,7 @@ export default function HomePage() {
             ))}
 
             <p className="accept-note">
-              <span className="check" aria-hidden="true" /> 红勾 = 该 DAY 附验收命令。学习进度只存在你自己的浏览器里。
+              <span className="check" aria-hidden="true" /> 红勾 = 该课附验收命令。进度只存在你的浏览器里。
             </p>
           </div>
 
@@ -221,10 +215,6 @@ export default function HomePage() {
                 </div>
               )
             })}
-            <p className="learn-static">
-              课程入口接 /learn 各课程页。<br />
-              课内含 Quiz / Checklist / GotchaTable / DayComplete / 可交互模拟实验（labs）。
-            </p>
           </div>
         </div>
       </section>
@@ -235,7 +225,7 @@ export default function HomePage() {
           <div className="shead">
             <span className="snum" aria-hidden="true">03</span>
             <h2 id="series-title">系列栏目</h2>
-            <span className="smeta">SERIES · 计数由真实文章表算得 · <Link href="/series">全部 →</Link></span>
+            <span className="smeta"><Link href="/series">全部 →</Link></span>
           </div>
           <div className="ser-grid">
             {series.slice(0, 3).map(({ series: name, count }) => {
@@ -268,12 +258,11 @@ export default function HomePage() {
       <section className="darkband" aria-labelledby="focus-title">
         <div className="dark-grid">
           <div className="focus-col">
-            <p className="dark-k">04 / FOCUS · ABOUT.FOCUSAREAS</p>
+            <p className="dark-k">04</p>
             <h2 className="dark-h" id="focus-title">关注方向</h2>
             <ul className="focus">
               {ABOUT.focusAreas.map((area) => (
                 <li key={area.title}>
-                  <span className="check lt" aria-hidden="true" />
                   <div>
                     <b>{area.title}</b>
                     <small>{area.desc}</small>
@@ -283,7 +272,7 @@ export default function HomePage() {
             </ul>
           </div>
           <div>
-            <p className="dark-k">SUBSCRIBE · 三种订阅源真实存在</p>
+            <p className="dark-k">订阅</p>
             <h2 className="dark-h">订阅这份笔记</h2>
             <div className="feeds">
               <a className="feed no-underline" href={basePathUrl('/rss.xml')}><b>RSS 2.0</b><small>XML</small><span className="arr" aria-hidden="true">→</span></a>
@@ -295,7 +284,7 @@ export default function HomePage() {
               <br />
               联系：
               <ObfuscatedEmailIcon encoded={EMAIL_OBFUSCATED} label="邮件" className="cursor-pointer" style={{ color: 'var(--footer-ink)' }}>
-                邮箱 · 运行时解码
+                邮箱
               </ObfuscatedEmailIcon>
               {SOCIAL_LINKS.github && (
                 <>

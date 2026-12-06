@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { SITE, ABOUT, SOCIAL_LINKS, EMAIL_OBFUSCATED, USES, basePathUrl } from '@/lib/constants'
+import { SITE, SOCIAL_LINKS, EMAIL_OBFUSCATED, USES, basePathUrl } from '@/lib/constants'
 import { CurrentYear } from '@/components/ui/current-year'
 import { RunningDays } from '@/components/running-days'
 import { SITE_SECTIONS } from '@/components/site-sections'
@@ -25,13 +25,7 @@ export function Footer({ since = '' }: { since?: string }) {
               &copy; <CurrentYear /> {SITE.author.name}
             </p>
             <p className="foot-links" style={{ marginTop: 'var(--space-4)' }}>
-              <span className="eyebrow" style={{ color: 'var(--footer-muted)' }}>{ABOUT.title}</span>
-              {since && (
-                <>
-                  <br />
-                  <RunningDays since={since} />
-                </>
-              )}
+              {since && <RunningDays since={since} />}
             </p>
             <p className="foot-links">
               {SOCIAL_LINKS.github && (
@@ -48,7 +42,7 @@ export function Footer({ since = '' }: { since?: string }) {
                   label="邮件"
                   className="cursor-pointer"
                 >
-                  邮箱 · 运行时解码
+                  邮箱
                 </ObfuscatedEmailIcon>
               )}
               {' · '}

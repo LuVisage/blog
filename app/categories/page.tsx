@@ -63,7 +63,7 @@ export default function CategoriesPage() {
                 <div className="shead" style={{ flexWrap: 'wrap' }}>
                   <span className="snum" aria-hidden="true">01</span>
                   <h2>分类索引</h2>
-                  <span className="smeta">CATEGORIES · {categories.length} 个</span>
+                  <span className="smeta">{categories.length} 个</span>
                 </div>
                 <Ledger>
                   {categories.map(({ category, count }, i) => (
@@ -94,7 +94,7 @@ export default function CategoriesPage() {
                 <div className="shead" style={{ flexWrap: 'wrap' }}>
                   <span className="snum" aria-hidden="true">02</span>
                   <h2>系列栏目</h2>
-                  <span className="smeta">SERIES · {series.length} 个 · <Link href="/series">全部 →</Link></span>
+                  <span className="smeta">{series.length} 个 · <Link href="/series">全部 →</Link></span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {series.map(({ series: name, count }) => (
@@ -118,7 +118,7 @@ export default function CategoriesPage() {
               <div className="shead" style={{ flexWrap: 'wrap' }}>
                 <span className="snum" aria-hidden="true">03</span>
                 <h2>成体系的学习路径</h2>
-                <span className="smeta">LEARN · {courses.length} 门 · <Link href="/learn">进入 →</Link></span>
+                <span className="smeta">{courses.length} 门 · <Link href="/learn">进入 →</Link></span>
               </div>
               <Ledger>
                 {courses.map((course, i) => (

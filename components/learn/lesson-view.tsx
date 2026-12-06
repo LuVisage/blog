@@ -12,6 +12,8 @@ import {
   type LessonMeta,
 } from '@/lib/curriculum'
 import { getSimSpecs } from '@/lib/sim/registry'
+import { COURSE_NAMES } from '@/lib/courses'
+import { Breadcrumb } from '@/components/breadcrumb'
 import { MDXContent } from '@/components/mdx-content'
 import { InlineMd } from '@/components/inline-md'
 import { CodeBlockEnhancer } from '@/components/code-block-enhancer'
@@ -123,6 +125,14 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   const weekLessons = getWeekLessons(course, lesson.week)
   const specs = getSimSpecs(course, lesson.slug)
 
+  // 课时页此前只有一条「教程目录」回链，层级在最深一层断掉。随查手册没有天编号，末项如实写「随查手册」。
+  const breadcrumbItems = [
+    { label: '首页', href: '/' },
+    { label: '教程', href: '/learn' },
+    { label: COURSE_NAMES[course], href: root },
+    { label: reference ? '随查手册' : `Day ${lesson.day}` },
+  ]
+
   const components: MDXComponents = {
     Quiz: (props) => <Quiz course={course} slug={lesson.slug} {...props} />,
     Checklist: (props) => <Checklist course={course} slug={lesson.slug} {...props} />,
@@ -133,6 +143,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
   return (
     <div className="py-10 sm:py-14">
       <ReadingProgress />
+      <Breadcrumb items={breadcrumbItems} />
       <div
         className="flex items-center justify-between gap-4 py-2.5"
         style={{ borderTop: '1px solid var(--line-strong)', borderBottom: '1px solid var(--line)' }}

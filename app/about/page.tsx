@@ -36,8 +36,7 @@ export default function AboutPage() {
         breadcrumb={[{ label: '首页', href: '/' }, { label: '关于' }]}
         eyebrow={`${SITE.author.name} — 关于`}
         title="关于"
-        lead={ABOUT.title}
-        counter={`${ABOUT.focusAreas.length} 个方向 · ${ABOUT.skills.length} 项技术`}
+        lead={ABOUT.bio}
       />
 
       <nav
@@ -64,40 +63,18 @@ export default function AboutPage() {
             <section className="mb-16">
               <div className="shead" style={{ flexWrap: 'wrap' }}>
                 <span className="snum" aria-hidden="true">01</span>
-                <h2>自述</h2>
-                <span className="smeta">MANIFESTO · 从算法到工程</span>
-              </div>
-              <p className="ptitle" style={{ marginTop: 'var(--space-8)' }}>
-                算法要跑通<br />工程要验收<span style={{ color: 'var(--accent-text)' }}>。</span>
-              </p>
-              <div className="prose" style={{ marginTop: 'var(--space-24)' }}>
-                <p>{ABOUT.bio}</p>
-                <p>
-                  我相信<strong>算法要跑通，工程要验收</strong>。跑通是底线，验收是标准；写作是为了把这两件事讲清楚，也希望能帮助到同样在这条路上探索的朋友。
-                </p>
-              </div>
-            </section>
-          </div>
-
-          <div>
-            <section className="mb-16">
-              <div className="shead" style={{ flexWrap: 'wrap' }}>
-                <span className="snum" aria-hidden="true">02</span>
                 <h2>关注方向</h2>
-                <span className="smeta">FOCUS · {ABOUT.focusAreas.length} 个方向</span>
+                <span className="smeta">{ABOUT.focusAreas.length} 个方向</span>
               </div>
               <ul>
                 {ABOUT.focusAreas.map((area, i) => (
                   <li
                     key={area.title}
-                    className="flex items-start gap-4 py-4"
+                    className="py-4"
                     style={i > 0 ? { borderTop: '1px solid var(--line)' } : undefined}
                   >
-                    <span className="check" style={{ marginTop: 5 }} aria-hidden="true" />
-                    <span className="min-w-0">
-                      <span className="heading-3 block">{area.title}</span>
-                      <span className="body-sm block mt-1">{area.desc}</span>
-                    </span>
+                    <span className="heading-3 block">{area.title}</span>
+                    <span className="body-sm block mt-1">{area.desc}</span>
                   </li>
                 ))}
               </ul>
@@ -107,9 +84,9 @@ export default function AboutPage() {
           <div>
             <section className="mb-16">
               <div className="shead" style={{ flexWrap: 'wrap' }}>
-                <span className="snum" aria-hidden="true">03</span>
+                <span className="snum" aria-hidden="true">02</span>
                 <h2>技术栈</h2>
-                <span className="smeta">STACK · {ABOUT.skills.length} 项</span>
+                <span className="smeta">{ABOUT.skills.length} 项</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {ABOUT.skills.map((skill) => (
@@ -136,9 +113,9 @@ export default function AboutPage() {
           <div className="mb-16">
             <section>
               <div className="shead" style={{ flexWrap: 'wrap' }}>
-                <span className="snum" aria-hidden="true">04</span>
+                <span className="snum" aria-hidden="true">03</span>
                 <h2>时间线</h2>
-                <span className="smeta">TIMELINE · {ABOUT.timeline.length} 个节点</span>
+                <span className="smeta">{ABOUT.timeline.length} 个节点</span>
               </div>
               <div>
                 {ABOUT.timeline.map((item) => (

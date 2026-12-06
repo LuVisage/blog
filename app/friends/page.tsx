@@ -23,7 +23,7 @@ export default function FriendsPage() {
         ]}
         eyebrow="友链 — Friends"
         title="友链"
-        lead="同道中人的博客。写 AI、写工程、写生活，都值得一读。"
+        lead="写 AI、写工程、写生活的博客。"
         counter={FRIENDS.length > 0 ? `${FRIENDS.length} 位朋友` : '欢迎交换'}
         actions={
           <Link href="/about" className="btn-secondary h-10 px-3 text-sm">
