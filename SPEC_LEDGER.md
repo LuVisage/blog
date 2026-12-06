@@ -3100,3 +3100,19 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 「clone 下来就能跑」仍需先 `npm ci` 与 `npm run build`（`out/` 不进版本库），以及本机有 playwright-core（`PLAYWRIGHT_CORE` / `PLAYWRIGHT_EXE` 或全局安装）；Playwright 依赖按站主决定不进 `package.json`。
   - 仓库内四个文件与仓库外 `ui-concepts/verify/` 的原件现在是两份；仓库外那份 serve-out.mjs 仍保留（绑全部网卡、默认端口 8123、无导出），两边行为已不同。
   - `ensureOrigin` 的自启动固定用 8126，端口被别的进程占用时会以 EADDRINUSE 抛出，未做自动换端口。
+
+## 11.72 批 A–D 旧探针纳入版本管理（批次 87）
+
+- 作者原话（任务书）：「把 batchA/B/C/D 四个旧探针也纳入 scripts/verify/ 并提交推送，以后只维护仓库里那一份。」
+- 背景：§11.70 / §11.71 把 batchE / batchF-shots / zm-interact / serve-out 纳入后，批 A–D 四个历史探针仍在仓库外（`ui-concepts/verify/`），两套并存。
+- 前置（上一轮，仓库外）：四个文件的 Playwright 导入与 Chromium 路径已改为 `PLAYWRIGHT_CORE` / `PLAYWRIGHT_EXE` 可移植写法；batchC 的 P1-13 断言改为排除面包屑（批 D 的面包屑复用 `.eyebrow` 类并排在栏头之前，`querySelector('header .eyebrow')` 会先撞上面包屑），复跑全绿。
+- 本轮改动（拷入 `scripts/verify/` 后只做两处仓库化收口）：
+  - `batchD-verify.mjs`：`OUT` / `SRC` 从写死的 `C:/Users/lusha/Desktop/blog-main/blog-main[/out]` 改为按脚本位置推导（`REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')`），`OUT_DIR` / `SRC_DIR` 环境变量覆盖保留。
+  - `batchA-verify.mjs`：截图落点从 `process.cwd()` 改为脚本所在目录（`SHOTS_OUT` 可覆盖）—— 原写法从仓库根跑会把 `batchA-*.png` 写进仓库根，`git add -A` 会误吞；改后落在已被 `.gitignore` 忽略的 `scripts/verify/*.png`。
+  - 四个文件断言与逻辑逐字保留；`batchB` / `batchC` 无需额外改动。
+- 闸门基线：`npm run check` rc=0（check-verify.log；`check:ui` 仍扫 128 个源文件 —— `scripts/verify/*.mjs` 不在其扫描范围；违规 0 处 0 类；eslint 仍只有 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-verify.log）。
+- 实机验证（仓库副本，先起 `node scripts/verify/serve-out.mjs`，带 `PLAYWRIGHT_CORE` / `PLAYWRIGHT_EXE`）：`batchA-verify` PASS、`batchB-verify` PASS、`batchC-verify` PASS（含修过的 3 条 P1-13，实得「分类 / AI Agent」「标签 / AI 编程」「系列 / 博客搭建」）、`batchD-verify` PASS。四个文件 `node --check` 全 exit=0；仓库内 `scripts/verify/*.mjs` 已无 `AppData` / `ms-playwright` / `C:/Users` 写死路径；batchA 的 6 张截图落在 `scripts/verify/` 且被忽略，仓库根无 PNG。
+- 遗留：
+  - 批 A–D 四个探针仍需手动起服务（未接 `ensureOrigin()` 自启动，与 batchE / batchF-shots / zm-interact 不同），注释里写明「服务（在仓库根执行）：node scripts/verify/serve-out.mjs」。
+  - 仓库内副本与仓库外 `ui-concepts/verify/` 的原件现在行为不同（仓库外那份的 batchD 仍写死本机 `OUT` / `SRC`、batchA 仍写 `process.cwd()`）。
+  - `scripts/verify/` 现有 8 个 .mjs（batchA/B/C/D/E、batchF-shots、zm-interact、serve-out），均不在 `check:ui` 扫描范围、也不进构建管线。
