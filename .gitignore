@@ -52,3 +52,6 @@ out.bak-*/
 # 本机素材与落到仓库根的验证日志：assets/ 约 48MB，git add -A 会误吞
 assets/
 batchB-verify.log
+
+# scripts/verify 的截图产物（batchF-shots.mjs 默认写在本目录，可用 SHOTS_OUT 改）
+scripts/verify/*.png

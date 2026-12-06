@@ -3062,3 +3062,21 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 批 D / 批 E 的遗留项（两份本地 `COURSE_NAMES` 未合并、`tag-index.tsx` 未 URL 编码、`yearIdx` warning、课时页 eyebrow 与面包屑末项重复等）仍原样。
 - 本批不做 git 写操作（未 commit / push），改动全部留在工作区。
 - CRLF 归一：SPEC_LEDGER.md。
+
+## 11.70 验证脚本纳入版本管理（批次 85）
+
+- 作者原话（任务书）：「把 ui-concepts/verify 下的 batchE-verify.mjs、batchF-shots.mjs 和 zm-interact.mjs 纳入版本管理，提交并推送到 origin/main。」并确认：放进 `scripts/verify/`；本机绝对路径改成可移植写法，不动 `package.json` 依赖。
+- 背景：这三个脚本原本在仓库**外面**（`C:\Users\lusha\Desktop\blog-main\ui-concepts\verify\`，仓库根是 `...\blog-main\blog-main`），`git add` 直接报 `is outside repository`，无法原地纳入。
+- 改动：三个文件拷入 `scripts/verify/`（仓库外的原件保留不动），并逐个改成可移植：
+  - Playwright 导入从 `file:///C:/Users/lusha/AppData/Roaming/npm/node_modules/playwright-core/index.mjs` 改为「默认按包名 `playwright-core` 解析，解析不到时用 `PLAYWRIGHT_CORE` 指向本机入口（绝对路径经 `pathToFileURL` 转 file URL）」；加载失败时打印两行指引后 `process.exit(1)`，不再抛原生堆栈。
+  - Chromium 可执行文件从写死的 `C:/Users/lusha/AppData/Local/ms-playwright/chromium-1187/chrome-win/chrome.exe` 改为 `PLAYWRIGHT_EXE`（留空则交给 playwright 自己找已装浏览器）。
+  - `zm-interact.mjs` 的 `../../blog-main/lib/constants.ts` 改为仓库内相对路径 `../../lib/constants.ts`；`ORIGIN` 补 `process.env.ORIGIN` 覆盖（另两个脚本原本就有）。
+  - `batchF-shots.mjs` 的输出目录从写死的 `C:/Users/lusha/Desktop/blog-main/ui-concepts/verify` 改为 `SHOTS_OUT` 或脚本所在目录。
+  - `.gitignore` 新增 `scripts/verify/*.png`：`batchF-shots.mjs` 默认把截图写在本目录，不忽略会被 `git add -A` 误吞（`git check-ignore -v` 已验证命中）。
+- 未动：`package.json` 与 lockfile（不新增 `playwright-core` 依赖）；三个脚本的断言与逻辑逐字保留，只改路径与加载方式。
+- 闸门基线：`npm run check` rc=0（check-verify.log；`check:ui` 仍扫 128 个源文件 —— `scripts/verify/*.mjs` 不在其扫描范围；违规 0 处 0 类；eslint 由 1 条 warning 保持 1 条，过程中我一度引入 3 条 `catch (e)` 未使用变量的 warning，已改可选 catch 绑定消掉）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-verify.log）。
+- 实机验证（仓库副本，带 `PLAYWRIGHT_CORE` / `PLAYWRIGHT_EXE`）：`batchE-verify.mjs` PASS（8 条）、`zm-interact.mjs` 全部通过、`batchF-shots.mjs` 首页首屏 `heroBottom 583` / `rowTops [660,795,930]` / `sideChildren 2` / `seal 0` / `figures 0`（与仓库外原脚本完全一致）。回退路径：不带环境变量时打印两行指引并 `exit 1`。
+- 遗留：
+  - 仓库内这三个脚本仍需外部静态服务（把 `out/` 以 `/blog` 为前缀提供，默认 `http://127.0.0.1:8126/blog`）；`ui-concepts/verify/serve-out.mjs` **未**纳入版本管理，仓库外的原件也未删。
+  - 仓库内副本与仓库外原件现在是两份，后续改动需要同步（本次只改了路径相关部分，断言逻辑一致）。
+  - `zm-interact.mjs` 直接 `import` 仓库的 `lib/constants.ts`，依赖 Node 原生类型剥离（当前 Node 24 可用）。
