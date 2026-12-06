@@ -1,8 +1,10 @@
 // 批 D（P2-1、P2-3、P2-4、P2-7…P2-14 + 文档同步）实机验证：只读 + 运行时注入。
-// 服务（在仓库根执行）：node scripts/verify/serve-out.mjs
+// 不需要另起服务：没有 ORIGIN 且默认地址无响应时，会自己用 serve-out.mjs 把 out/ 起起来。
+// 前置条件只有两条：仓库根跑过 npm run build（out/ 存在）、本机有 playwright-core。
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { ensureOrigin } from './serve-out.mjs'
 
 // Playwright 不在 package.json 里：默认按包名解析，解析不到时用 PLAYWRIGHT_CORE 指向本机入口；
 // Chromium 同理，PLAYWRIGHT_EXE 留空时交给 playwright 自己找已装浏览器。
@@ -19,7 +21,7 @@ try {
 }
 
 const EXE = process.env.PLAYWRIGHT_EXE || undefined
-const O = process.env.ORIGIN || 'http://127.0.0.1:8126/blog'
+const { origin: O, stop } = await ensureOrigin()
 // 产物与源码根按脚本位置推导（scripts/verify → 仓库根），不再写死本机绝对路径。
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = process.env.OUT_DIR || resolve(REPO, 'out')
@@ -350,11 +352,12 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
   await ctx.close()
 }
 
-await browser.close()
+  await browser.close()
+  await stop()
 
-console.log('')
-if (fails.length) {
-  console.log(`FAIL  批 D 实机验证：${fails.length} 条`)
+  console.log('')
+  if (fails.length) {
+    console.log(`FAIL  批 D 实机验证：${fails.length} 条`)
   for (const f of fails) console.log(`  · ${f}`)
   process.exit(1)
 }

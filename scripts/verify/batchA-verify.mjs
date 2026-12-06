@@ -1,7 +1,9 @@
 // 批 A（P0 九项）实机验证：只读 + 运行时注入，不改源文件。
-// 服务（在仓库根执行）：node scripts/verify/serve-out.mjs
+// 不需要另起服务：没有 ORIGIN 且默认地址无响应时，会自己用 serve-out.mjs 把 out/ 起起来。
+// 前置条件只有两条：仓库根跑过 npm run build（out/ 存在）、本机有 playwright-core。
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { ensureOrigin } from './serve-out.mjs'
 
 // Playwright 不在 package.json 里：默认按包名解析，解析不到时用 PLAYWRIGHT_CORE 指向本机入口；
 // Chromium 同理，PLAYWRIGHT_EXE 留空时交给 playwright 自己找已装浏览器。
@@ -18,7 +20,7 @@ try {
 }
 
 const EXE = process.env.PLAYWRIGHT_EXE || undefined
-const O = process.env.ORIGIN || 'http://127.0.0.1:8126/blog'
+const { origin: O, stop } = await ensureOrigin()
 const POST = '/posts/agent-roadmap-40-days/'
 // 截图落在本脚本所在目录（scripts/verify/*.png 已被 .gitignore 忽略），
 // 不再用 process.cwd()：从仓库根跑时会把 PNG 写进仓库根，git add -A 会误吞。
@@ -267,9 +269,10 @@ for (const [w, h, mobile] of [[1024, 768, false], [390, 844, true], [1440, 900, 
   await ctx.close()
 }
 
-await browser.close()
+  await browser.close()
+  await stop()
 
-for (const n of notes) console.log('NOTE  ' + n)
+  for (const n of notes) console.log('NOTE  ' + n)
 if (fails.length) {
   console.log(`\nFAIL  批 A 实机验证：${fails.length} 条`)
   for (const f of fails) console.log('  · ' + f)

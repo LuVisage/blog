@@ -3116,3 +3116,15 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 批 A–D 四个探针仍需手动起服务（未接 `ensureOrigin()` 自启动，与 batchE / batchF-shots / zm-interact 不同），注释里写明「服务（在仓库根执行）：node scripts/verify/serve-out.mjs」。
   - 仓库内副本与仓库外 `ui-concepts/verify/` 的原件现在行为不同（仓库外那份的 batchD 仍写死本机 `OUT` / `SRC`、batchA 仍写 `process.cwd()`）。
   - `scripts/verify/` 现有 8 个 .mjs（batchA/B/C/D/E、batchF-shots、zm-interact、serve-out），均不在 `check:ui` 扫描范围、也不进构建管线。
+
+## 11.73 批 A–D 探针接上 ensureOrigin() 自启动（批次 88）
+
+- 作者原话（任务书）：「把 scripts/verify 里 batchA/B/C/D 四个探针也接上 ensureOrigin() 自启动，改完照旧跑 check、build 和四个探针，然后提交并推送到 origin/main。」
+- 背景：§11.72 把批 A–D 纳入 `scripts/verify/` 后，它们仍需手动起服务（与 batchE / batchF-shots / zm-interact 不同）；本轮统一。
+- 改动（四个文件同一套写法，断言与逻辑逐字未动）：
+  - 头部注释从「服务（在仓库根执行）：node scripts/verify/serve-out.mjs」改为「不需要另起服务：没有 ORIGIN 且默认地址无响应时，会自己用 serve-out.mjs 把 out/ 起起来」，并写明前置条件只有「跑过 npm run build」与「本机有 playwright-core」两条。
+  - 新增 `import { ensureOrigin } from './serve-out.mjs'`；`const O = process.env.ORIGIN || 'http://127.0.0.1:8126/blog'` 换成 `const { origin: O, stop } = await ensureOrigin()`（旧的 `process.env.ORIGIN` 兜底已清空，ORIGIN 覆盖统一交给 ensureOrigin）。
+  - 在 `await browser.close()` 之后加 `await stop()`，失败分支 `process.exit(1)` 之前服务已收尾。
+- 闸门基线：`npm run check` rc=0（check-verify.log；`check:ui` 扫 128 个源文件 · 违规 0 处 0 类；eslint 仍只有 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-verify.log）。
+- 实机验证：8126 空闲时直接跑四个探针（自启动）—— batchA / B / C / D 全部 PASS，跑完 8126 已释放；四个文件 `node --check` 全 exit=0。
+- 遗留：`ensureOrigin()` 的另两条路径（ORIGIN 覆盖、复用已起服务）本轮未对批 A–D 单独复跑 —— 它们与 batchE / batchF-shots / zm-interact 共用同一个函数，那两条路径已在 §11.71 实机验证。
