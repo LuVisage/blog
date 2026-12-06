@@ -96,21 +96,22 @@ const focusedInput = (page) => page.evaluate((s) => document.activeElement === d
   await ctx.close()
 }
 
-// ── 二、D2：首屏见人——hero 眉题署名 + 文章 byline ────────────────────────
+// ── 二、D2：首屏见人——hero 眉题署名 + 主入口可达 ────────────────────────
 {
   const { ctx, page, errors } = await open(1440)
   await go(page, '/')
   const eyebrow = await page.evaluate(() => {
-    const el = document.querySelector('.hero-eyebrow')
-    return { text: el.textContent, y: el.getBoundingClientRect().top }
+    const el = document.querySelector('.h-eyebrow')
+    return el ? { text: el.textContent, y: el.getBoundingClientRect().top } : { text: '', y: -1 }
   })
   note(eyebrow.text.includes(SITE.title), `hero 眉题署名（${eyebrow.text.slice(0, 24)}…）`)
   note(eyebrow.y >= 0 && eyebrow.y < 900, `眉题落在 900px 首屏内（y=${Math.round(eyebrow.y)}）`)
-  const attr = await page.evaluate(() => {
-    const a = document.querySelector('.hero-attr a[href*="/about"]')
+  // 旧版这里验「自述行 ABOUT 链接首屏可达」；极简版式去掉了署名行，改验主入口。
+  const cta = await page.evaluate(() => {
+    const a = document.querySelector('.h-cta a[href*="/learn"]')
     return a ? a.getBoundingClientRect().top : -1
   })
-  note(attr >= 0 && attr < 900, `自述行 ABOUT 链接首屏可达（y=${Math.round(attr)}）`)
+  note(cta >= 0 && cta < 900, `主入口「开始第一课」首屏可达（y=${Math.round(cta)}）`)
   note(badErrors(errors).length === 0, `首页零控制台错误（${badErrors(errors).length}）`)
   await ctx.close()
 }
@@ -168,30 +169,32 @@ const focusedInput = (page) => page.evaluate((s) => document.activeElement === d
   await ctx.close()
 }
 
-// ── 四、D4：两行摘要 + 首屏密度（巨字 hero 收紧后的实测契约）──────────────
+// ── 四、D4：两行摘要 + 首屏密度（极简 hero 的实测契约）────────────────────
 {
   const { ctx, page } = await open(1440)
   await go(page, '/')
-  const clamp = await page.evaluate(() => getComputedStyle(document.querySelector('.a-desc')).webkitLineClamp)
+  const clamp = await page.evaluate(() => getComputedStyle(document.querySelector('.h-row-desc')).webkitLineClamp)
   note(clamp === '2', `索引行摘要两行 clamp（${clamp}）`)
   const view = await page.evaluate(() => {
-    const rows = Array.from(document.querySelectorAll('.arow')).map((el) => {
+    const rows = Array.from(document.querySelectorAll('.h-row')).map((el) => {
       const r = el.getBoundingClientRect()
       return { top: r.top, bottom: r.bottom }
     })
-    const side = document.querySelector('.hero-side .side-title')?.getBoundingClientRect()
-    const shead = document.querySelector('.shead')?.getBoundingClientRect()
+    const head = document.querySelector('.h-sec-head')?.getBoundingClientRect()
+    const cta = document.querySelector('.h-cta')?.getBoundingClientRect()
     return {
       started: rows.filter((r) => r.top < 900).length,
       full: rows.filter((r) => r.bottom <= 900).length,
-      sideIn: side ? side.top >= 0 && side.bottom <= 900 : false,
-      sheadIn: shead ? shead.top < 900 : false,
+      ctaIn: cta ? cta.top >= 0 && cta.bottom <= 900 : false,
+      headIn: head ? head.top < 900 : false,
       firstTop: Math.round(rows[0]?.top ?? -1),
     }
   })
-  note(view.sideIn, '首屏右栏 LATEST 文章完整可见（巨字 hero 的内容对位）')
-  note(view.sheadIn, `01 最新文章标题入首屏（首行 top=${view.firstTop}）`)
-  note(view.started >= 2 && view.full >= 1, `900px 首屏完整 ${view.full} 行 / 起 ${view.started} 行`)
+  // 旧版这里验「首屏右栏 LATEST 文章完整可见」与「≥2 行起 / ≥1 行完整」；极简版式去掉了
+  // 右栏样张卡、hero 留白加大（heroBottom 约 700），首屏只剩 1 行起始 —— 契约按实测改写。
+  note(view.ctaIn, '首屏主入口完整可见（hero 收在首屏内）')
+  note(view.headIn, `「最新文章」区块头入首屏（首行 top=${view.firstTop}）`)
+  note(view.started >= 1, `900px 首屏起 ${view.started} 行（极简 hero 留白加大后的实测）`)
   await ctx.close()
 }
 

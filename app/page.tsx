@@ -1,21 +1,19 @@
 import Link from 'next/link'
-import { preload } from 'react-dom'
 import { format, parseISO } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
 import { getAllPosts, getAllSeries, getPostsBySeries } from '@/lib/posts'
-import { COURSES, COURSE_IDS, getCurriculumStats, getWeeks, getAllLessons, lessonHref, type CourseId } from '@/lib/curriculum'
+import { COURSES, COURSE_IDS, getCurriculumStats, getAllLessons, lessonHref, type CourseId } from '@/lib/curriculum'
 import { SITE, ABOUT, SOCIAL_LINKS, EMAIL_OBFUSCATED, basePathUrl } from '@/lib/constants'
 import { EditorialList } from '@/components/editorial-list'
 import { ObfuscatedEmailIcon } from '@/components/obfuscated-email'
 
 /**
- * 首页 · A 方向「巨字工程出版」。
+ * 首页 · 极简方向（排版纪律对齐 Vercel / Linear，保留本站的红点缀与衬线标题）。
  *
- * hero 是巨字信条 + 作者原话简介（ABOUT.bio），整块信条背景叠一层彩色比赛照片（装饰层，不计图版，分区 scrim 保小字对比），
- * 右栏对位最新与教程入口，并以一块夜城横 banner 图版收住右栏；
- * 往下四个编号区块：01 最新文章（规则线行）/ 02 交互教程（DAY 计数 + 验收章母题）/
- * 03 系列栏目（真实计数巨字）/ 04 反转黑带（关注方向 × 订阅）。
- * 所有计数、日期、课程进度都从 content/ 与 lib/ 现算，不编造。
+ * 与旧版「巨字工程出版」的差别：去掉照片背景、右侧 LATEST 样张卡、01–04 编号、
+ * 3px 双横线栏头、DAY / WEEK 等宽编号纹理与逐行红勾；改用留白 + 单条发丝线分层。
+ * hero 只留作者原话作标题（这句是作者自己的话，不删）+ 一句自述 + 两个入口。
+ * 所有计数、日期、课程进度仍从 content/ 与 lib/ 现算，不编造。
  */
 
 // 课程显示名与 /learn 的 CARDS 同源；首页只取名称与统计，不复制 tagline。
@@ -26,276 +24,149 @@ const COURSE_NAMES: Record<CourseId, string> = {
   agent: '从零到生产级 Agent',
   csp: 'CSP 认证 20 天冲刺',
 }
+// 旧版这里是大写英文 + 中文的双语 mono 标签（TOOLBOX · 工具手册），
+// 极简方向下只留中文短标签，不再用大写等宽做装饰。
 const COURSE_KIND: Record<CourseId, string> = {
-  devtool: 'TOOLBOX · 工具手册',
-  ml: 'LEARN · 主线课程',
-  backend: 'CURRICULUM · 工程实战',
-  agent: 'LEARN · 交互教程',
-  csp: 'CURRICULUM · 备考冲刺',
+  devtool: '工具手册',
+  ml: '主线课程',
+  backend: '工程实战',
+  agent: '交互教程',
+  csp: '备考冲刺',
 }
-const SIDE_COURSES: CourseId[] = ['agent', 'ml', 'devtool', 'csp']
 
-//  creed 背景图是首页 LCP 元素：head 预加载 + 两档 srcset 让弱网只取所需档；202B base64 占位先铺同色 wash，图到前不留空白纸。
-const HERO_PHOTO_SIZES = '(max-width: 1023px) calc(100vw - 32px), (max-width: 1339px) calc(100vw - 410px), 930px'
-const HERO_PHOTO_SRCSET = `${basePathUrl('/fig/shi-yuqi-800.webp')} 800w, ${basePathUrl('/fig/shi-yuqi.webp')} 1200w`
-const HERO_PHOTO_LQIP = 'data:image/webp;base64,UklGRsIAAABXRUJQVlA4ILYAAADwBACdASoYABAAPu1iqU2ppaOiMAgBMB2JbAC1CBFJZi2Nm+2w1RX7pt/FdsEbbgAA/vQiWPIEhCknls754oGAKhLkRL1x1uBJSI/tkUgZkx8PFtq9WI68+P1wr28D9QKnX65TP2kKhlno8Ru4N+agews/BJF6M5LoZc3/whI25h1v5QQqkW3c2gvmtiiE1u0QtI3dazm7t4DQ7oUWOVWza59z+EQ1o8/nl0p4+p4DEiM6YAAAAA=='
-
-const pad = (n: number) => String(n).padStart(2, '0')
 const fmtDate = (d: string) => format(parseISO(d), 'yyyy.MM.dd', { locale: zhCN })
 
 export default function HomePage() {
   const allPosts = getAllPosts()
   const series = getAllSeries()
-  const latest = allPosts[0]
-  // 01 区块只放最新 3 篇：此前 slice(0, 6) 恰好等于全站 6 篇，首页与 /posts 两页内容
-  // 完全重复，「最新」没有起到筛选作用（D-01）。全部文章由右侧「全部 →」承担。
+  // 首页只放最新 3 篇：此前 slice(0, 6) 恰好等于全站 6 篇，首页与 /posts 两页内容
+  // 完全重复，「最新」没有起到筛选作用（D-01）。全部文章由「全部文章」入口承担。
   const latestPosts = allPosts.slice(0, 3)
   const totalLessons = COURSE_IDS.reduce((sum, id) => sum + getCurriculumStats(id).lessons, 0)
 
-  const backendWeeks = getWeeks('backend')
-  const backendStats = getCurriculumStats('backend')
-
-  preload(basePathUrl('/fig/shi-yuqi.webp'), {
-    as: 'image',
-    imageSrcSet: HERO_PHOTO_SRCSET,
-    imageSizes: HERO_PHOTO_SIZES,
-    fetchPriority: 'high',
-  })
-
   return (
     <div>
-      {/* hero：全幅巨字（作者原话）+ 右栏对位（最新 / 去哪） */}
-      <section className="hero" aria-label="作者与主张">
-        <div className="hero-grid">
-          <div className="hero-main">
-            {/* 眉题只留站点名：导航副题（xl 可见）已经写了「AI 算法 · 大模型 · Agent」，
-                同一屏里再写一遍就是纯重复。 */}
-            <p className="hero-eyebrow">{SITE.title}</p>
-            <div className="hero-creed">
-              <img
-                className="hero-photo"
-                src={basePathUrl('/fig/shi-yuqi.webp')}
-                srcSet={HERO_PHOTO_SRCSET}
-                sizes={HERO_PHOTO_SIZES}
-                alt=""
-                aria-hidden="true"
-                width={1200}
-                height={798}
-                decoding="async"
-                fetchPriority="high"
-                style={{ backgroundImage: `url(${HERO_PHOTO_LQIP})`, backgroundSize: 'cover', backgroundPosition: '50% 30%' }}
-              />
-              <h1 className="hero-h1">
-                <span className="ln"><span>问题不大，</span></span>
-                <span className="ln"><span>我们再来<i className="dot">！</i></span></span>
-              </h1>
-              <p className="hero-bio">{ABOUT.bio}</p>
-              <p className="hero-attr">
-                —— 作者自述 · <Link href="/about" className="no-underline" style={{ color: 'inherit' }}>ABOUT</Link>
-              </p>
-            </div>
-          </div>
-
-          <aside className="hero-side" aria-label="最新与入口">
-            <div className="side-card">
-              <p className="side-k">LATEST{latest ? ` · ${fmtDate(latest.date)}` : ''}</p>
-              {latest && (
-                <>
-                  <Link href={`/posts/${latest.slug}`} className="side-title no-underline">{latest.title}</Link>
-                  <p className="side-meta">
-                    {latest.category ? `分类 ${latest.category}` : '分类未标注'}
-                    {latest.series ? ` · 系列 ${latest.series}` : ''}
-                  </p>
-                </>
-              )}
-              <Link href="/posts" className="side-more no-underline">全部 {pad(allPosts.length)} 篇 <span aria-hidden="true">↓</span></Link>
-            </div>
-            <div>
-              <p className="side-k">LEARN · {pad(COURSE_IDS.length)} 门</p>
-              <p className="side-note">共 {totalLessons} 课次，每课附验收命令。</p>
-              <Link href="/learn" className="side-more no-underline">开始第一课 <span aria-hidden="true">↓</span></Link>
-            </div>
-          </aside>
+      {/* hero：作者原话作标题，无照片、无侧栏 */}
+      <section className="h-hero" aria-label="作者与主张">
+        <p className="h-eyebrow">{SITE.title}</p>
+        <h1 className="h-h1">
+          <span className="ln"><span>问题不大，</span></span>
+          <span className="ln"><span>我们再来<i className="h-dot">！</i></span></span>
+        </h1>
+        <p className="h-lead">{ABOUT.bio}</p>
+        <div className="h-cta">
+          <Link href="/learn" className="h-btn h-btn-solid no-underline">开始第一课</Link>
+          <Link href="/posts" className="h-link no-underline">
+            全部 {allPosts.length} 篇文章 <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 
-      {/* 01 最新文章 */}
-      <section aria-labelledby="latest-title">
-        <div className="shead">
-          <span className="snum" aria-hidden="true">01</span>
+      {/* 最新文章 */}
+      <section className="h-sec" aria-labelledby="latest-title">
+        <div className="h-sec-head">
           <h2 id="latest-title">最新文章</h2>
-          <span className="smeta">
-            最新 {latestPosts.length} 篇 · <Link href="/posts">全部 →</Link>
-          </span>
+          <Link href="/posts" className="h-more no-underline">全部文章</Link>
         </div>
-        <EditorialList posts={latestPosts} />
+        <EditorialList posts={latestPosts} variant="home" />
       </section>
 
-      {/* 02 交互教程：母题主场 —— DAY 计数 + 验收章 */}
-      <section aria-labelledby="learn-title" style={{ marginTop: 'var(--space-96)' }}>
-        <div className="shead">
-          <span className="snum" aria-hidden="true">02</span>
+      {/* 交互教程：五门课等权，不再把 backend 整门摊开 */}
+      <section className="h-sec" aria-labelledby="learn-title">
+        <div className="h-sec-head">
           <h2 id="learn-title">交互教程</h2>
-          <span className="smeta">
-            {COURSE_IDS.length} 门课 · <Link href="/learn">进入 →</Link>
-          </span>
+          <span className="h-sec-note">{COURSE_IDS.length} 门课 · 共 {totalLessons} 课次，每课附验收命令</span>
+          <Link href="/learn" className="h-more no-underline">全部教程</Link>
         </div>
-
-        <div className="learn-grid">
-          {/* 左：backend 全展开 */}
-          <div className="course-feature">
-            <p className="course-k">{COURSE_KIND.backend}</p>
-            <h3 className="course-name">
-              <Link href={COURSES.backend.path} className="no-underline" style={{ color: 'inherit' }}>{COURSE_NAMES.backend}</Link>
-            </h3>
-            <p className="course-scale">{backendStats.lessons} 天 · {backendStats.weeks} 周 · 每天附验收命令</p>
-
-            {backendWeeks.map(({ week, title, lessons }) => (
-              <div className="week" key={week}>
-                <p className="week-h">
-                  WEEK {pad(week)} · {title}
-                  <small>DAY {pad(lessons[0].day)}–{pad(lessons[lessons.length - 1].day)}</small>
-                </p>
-                <ul>
-                  {lessons.map((lesson) => (
-                    <li className="day" key={lesson.slug}>
-                      <span className="daynum">DAY {pad(lesson.day)}</span>
-                      <Link
-                        href={lessonHref('backend', lesson.slug)}
-                        className="daytitle no-underline transition-colors hover:text-[var(--accent-text)]"
-                      >
-                        {lesson.title}
-                      </Link>
-                      <span className="check" title="附验收命令" aria-hidden="true" />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-
-            <p className="accept-note">
-              <span className="check" aria-hidden="true" /> 红勾 = 该课附验收命令。进度只存在你的浏览器里。
-            </p>
-          </div>
-
-          {/* 右：其余四门，对位排印 */}
-          <div className="course-list">
-            {SIDE_COURSES.map((course) => {
-              const stats = getCurriculumStats(course)
-              const lessons = getAllLessons(course)
-              const first = lessons[0]
-              const last = lessons[lessons.length - 1]
-              return (
-                <div className="course-row" key={course}>
-                  <p className="course-k">{COURSE_KIND[course]}</p>
-                  <div className="cr-head">
-                    <h3 className="course-name">
-                      <Link href={COURSES[course].path} className="no-underline" style={{ color: 'inherit' }}>{COURSE_NAMES[course]}</Link>
-                    </h3>
-                    <span className="course-scale">{stats.weeks} 周 · {stats.lessons} 天</span>
-                  </div>
-                  {first && (
-                    <p className="cr-day">
-                      <span className="daynum">DAY {pad(first.day)}</span>
-                      <Link href={lessonHref(course, first.slug)} className="no-underline transition-colors hover:text-[var(--accent-text)]" style={{ color: 'var(--body)' }}>
-                        {first.title}
-                      </Link>
-                      <span className="check" title="附验收命令" aria-hidden="true" />
-                    </p>
-                  )}
-                  {last && last.slug !== first?.slug && (
-                    <p className="cr-day">
-                      <span className="daynum">DAY {pad(last.day)}</span>
-                      <Link href={lessonHref(course, last.slug)} className="no-underline transition-colors hover:text-[var(--accent-text)]" style={{ color: 'var(--body)' }}>
-                        {last.title}
-                      </Link>
-                      <span className="check" title="附验收命令" aria-hidden="true" />
-                    </p>
-                  )}
+        <ul className="h-courses">
+          {COURSE_IDS.map((course) => {
+            const stats = getCurriculumStats(course)
+            const first = getAllLessons(course)[0]
+            return (
+              <li className="h-course" key={course}>
+                <div>
+                  <p className="h-course-kind">{COURSE_KIND[course]}</p>
+                  <h3 className="h-course-name">
+                    <Link href={COURSES[course].path} className="no-underline">{COURSE_NAMES[course]}</Link>
+                  </h3>
                 </div>
-              )
-            })}
-          </div>
-        </div>
+                <p className="h-course-meta">{stats.lessons} 天 · {stats.weeks} 周</p>
+                {first && (
+                  <p className="h-course-first">
+                    <Link href={lessonHref(course, first.slug)} className="no-underline">从「{first.title}」开始</Link>
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </ul>
       </section>
 
-      {/* 03 系列栏目：真实计数 */}
+      {/* 系列栏目 */}
       {series.length > 0 && (
-        <section aria-labelledby="series-title" style={{ marginTop: 'var(--space-96)' }}>
-          <div className="shead">
-            <span className="snum" aria-hidden="true">03</span>
+        <section className="h-sec" aria-labelledby="series-title">
+          <div className="h-sec-head">
             <h2 id="series-title">系列栏目</h2>
-            <span className="smeta"><Link href="/series">全部 →</Link></span>
+            <Link href="/series" className="h-more no-underline">全部系列</Link>
           </div>
-          <div className="ser-grid">
+          <div className="h-series">
             {series.slice(0, 3).map(({ series: name, count }) => {
               const posts = getPostsBySeries(name)
               return (
-                <div className="ser" key={name}>
-                  <p className="ser-count">{pad(count)}<small>篇</small></p>
-                  <h3 className="ser-name">
-                    <span className="check" aria-hidden="true" />
-                    <Link href={`/series/${name}`} className="no-underline" style={{ color: 'inherit' }}>{name}</Link>
+                <article className="h-serie" key={name}>
+                  <h3 className="h-serie-name">
+                    <Link href={`/series/${encodeURIComponent(name)}`} className="no-underline">{name}</Link>
+                    <span className="h-serie-count">{count} 篇</span>
                   </h3>
-                  <ul className="ser-list">
+                  <ul className="h-serie-list">
                     {posts.slice(0, 3).map((post) => (
                       <li key={post.slug}>
-                        <Link href={`/posts/${post.slug}`} className="no-underline">
-                          {post.title}
-                          <span className="mono">{fmtDate(post.date)}{post.seriesOrder ? ` · 第 ${post.seriesOrder} 篇` : ''}</span>
-                        </Link>
+                        <Link href={`/posts/${post.slug}`} className="no-underline">{post.title}</Link>
+                        <time dateTime={post.date}>{fmtDate(post.date)}</time>
                       </li>
                     ))}
                   </ul>
-                </div>
+                </article>
               )
             })}
           </div>
         </section>
       )}
 
-      {/* 04 反转黑带：关注方向 × 订阅 */}
-      <section className="darkband" aria-labelledby="focus-title">
-        <div className="dark-grid">
-          <div className="focus-col">
-            <p className="dark-k">04</p>
-            <h2 className="dark-h" id="focus-title">关注方向</h2>
-            <ul className="focus">
+      {/* 关注方向 × 订阅：深色收尾，去掉编号与红底装饰 */}
+      <section className="h-band" aria-labelledby="focus-title">
+        <div className="h-band-grid">
+          <div>
+            <h2 className="h-band-h" id="focus-title">关注方向</h2>
+            <ul className="h-focus">
               {ABOUT.focusAreas.map((area) => (
                 <li key={area.title}>
-                  <div>
-                    <b>{area.title}</b>
-                    <small>{area.desc}</small>
-                  </div>
+                  <b>{area.title}</b>
+                  <span>{area.desc}</span>
                 </li>
               ))}
             </ul>
           </div>
           <div>
-            <p className="dark-k">订阅</p>
-            <h2 className="dark-h">订阅这份笔记</h2>
-            <div className="feeds">
-              <a className="feed no-underline" href={basePathUrl('/rss.xml')}><b>RSS 2.0</b><small>XML</small><span className="arr" aria-hidden="true">→</span></a>
-              <a className="feed no-underline" href={basePathUrl('/atom.xml')}><b>ATOM 1.0</b><small>XML</small><span className="arr" aria-hidden="true">→</span></a>
-              <a className="feed no-underline" href={basePathUrl('/feed.json')}><b>JSON FEED 1.1</b><small>JSON</small><span className="arr" aria-hidden="true">→</span></a>
+            <h2 className="h-band-h">订阅</h2>
+            <p className="h-band-note">没有邮件列表，也不收集地址。把订阅源加进任意阅读器即可。</p>
+            <div className="h-feeds">
+              <a className="h-feed no-underline" href={basePathUrl('/rss.xml')}>RSS 2.0</a>
+              <a className="h-feed no-underline" href={basePathUrl('/atom.xml')}>Atom 1.0</a>
+              <a className="h-feed no-underline" href={basePathUrl('/feed.json')}>JSON Feed 1.1</a>
             </div>
-            <p className="dark-note">
-              没有邮件列表，也不收集地址。把订阅源加进任意阅读器即可。
-              <br />
+            <p className="h-band-note">
               联系：
-              <ObfuscatedEmailIcon encoded={EMAIL_OBFUSCATED} label="邮件" className="cursor-pointer" style={{ color: 'var(--footer-ink)' }}>
+              <ObfuscatedEmailIcon encoded={EMAIL_OBFUSCATED} label="邮件" className="cursor-pointer">
                 邮箱
               </ObfuscatedEmailIcon>
               {SOCIAL_LINKS.github && (
                 <>
                   {' · '}
-                  <a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--footer-ink)' }}>GitHub</a>
+                  <a href={SOCIAL_LINKS.github} target="_blank" rel="noopener noreferrer">GitHub</a>
                 </>
               )}
             </p>
-            <a className="gh-big no-underline" href={SITE.repo} target="_blank" rel="noopener noreferrer">
-              GITHUB 仓库 <span aria-hidden="true">→</span>
-            </a>
           </div>
         </div>
       </section>

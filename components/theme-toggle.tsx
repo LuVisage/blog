@@ -68,7 +68,7 @@ export function ThemeToggle() {
       <span
         data-js-only
         aria-hidden="true"
-        className="w-10 h-10 sm:w-11 sm:h-11 surface"
+        className="w-10 h-10 sm:w-11 sm:h-11"
         style={{ borderRadius: 'var(--radius-xs)', display: 'inline-block' }}
       />
     )
@@ -81,7 +81,8 @@ export function ThemeToggle() {
       onClick={toggle}
       data-js-only
       aria-label={isDark ? '切换到亮色模式' : '切换到暗色模式'}
-      className="pressable w-10 h-10 sm:w-11 sm:h-11 surface surface-hover flex items-center justify-center cursor-pointer"
+      /* 常态不带边框（刊头里一个带框方块会像多出来的一个菜单项），悬停才浮出发丝线。 */
+      className="pressable w-10 h-10 sm:w-11 sm:h-11 surface-hover flex items-center justify-center cursor-pointer"
       style={{ borderRadius: 'var(--radius-xs)' }}
     >
       {isDark ? (

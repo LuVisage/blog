@@ -84,14 +84,13 @@ export function Header() {
           </div>
 
           <nav className="idx hidden lg:flex" aria-label="主导航">
-            {NAV_LINKS.map((link, i) => (
+            {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={isActive(link.href) ? 'page' : undefined}
                 className="pressable no-underline cursor-pointer"
               >
-                <i aria-hidden="true">{String(i + 1).padStart(2, '0')}</i>
                 {link.label}
               </Link>
             ))}
@@ -163,7 +162,7 @@ export function Header() {
           }}
           style={{ background: 'var(--canvas)', borderBottom: '2px solid var(--rule)' }}
         >
-          {NAV_LINKS.map((link, i) => (
+          {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -182,9 +181,6 @@ export function Header() {
                   style={{ background: 'var(--color-primary)' }}
                 />
               )}
-              <span className="font-mono text-xs" style={{ color: isActive(link.href) ? 'var(--accent-text)' : 'var(--faint)' }}>
-                {String(i + 1).padStart(2, '0')}
-              </span>
               {link.label}
             </Link>
           ))}

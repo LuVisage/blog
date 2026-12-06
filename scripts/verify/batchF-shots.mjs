@@ -52,15 +52,17 @@ for (const scheme of ['light', 'dark']) {
   await page.goto(O + '/', { waitUntil: 'load', timeout: 60000 })
   await page.waitForTimeout(500)
   const m = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll('.arow')].map((r) => Math.round(r.getBoundingClientRect().top))
-    const hero = document.querySelector('.hero')
+    const rows = [...document.querySelectorAll('.h-row')].map((r) => Math.round(r.getBoundingClientRect().top))
+    const hero = document.querySelector('.h-hero')
+    const h1 = document.querySelector('.h-h1')
     return {
       heroBottom: hero ? Math.round(hero.getBoundingClientRect().bottom) : null,
+      h1Top: h1 ? Math.round(h1.getBoundingClientRect().top) : null,
       rowTops: rows,
       rowsInFirstScreen: rows.filter((t) => t < 900).length,
-      sideChildren: document.querySelectorAll('.hero-side > *').length,
-      seal: document.querySelectorAll('.seal').length,
-      figures: document.querySelectorAll('.hero-side figure, .hero-side img').length,
+      sections: document.querySelectorAll('.h-sec').length,
+      courses: document.querySelectorAll('.h-course').length,
+      series: document.querySelectorAll('.h-serie').length,
     }
   })
   console.log('首页首屏:', JSON.stringify(m))

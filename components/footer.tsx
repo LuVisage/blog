@@ -8,7 +8,7 @@ import { SITE_SECTIONS } from '@/components/site-sections'
 import { ObfuscatedEmailIcon } from '@/components/obfuscated-email'
 
 // 页脚走 A 方向 foot-grid：版权 / 链接 / 技术栈 / 回顶。
-// 反转深面与首页 darkband 同一套令牌（--footer-*），亮暗两模式都是深面。
+// 反转深面与首页收尾的「关注方向 × 订阅」深面同一套令牌（--footer-*），亮暗两模式都是深面。
 const stackLine = USES.groups.flatMap((g) => g.items).join(' · ')
 
 export function Footer({ since = '' }: { since?: string }) {

@@ -3128,3 +3128,32 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
 - 闸门基线：`npm run check` rc=0（check-verify.log；`check:ui` 扫 128 个源文件 · 违规 0 处 0 类；eslint 仍只有 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-verify.log）。
 - 实机验证：8126 空闲时直接跑四个探针（自启动）—— batchA / B / C / D 全部 PASS，跑完 8126 已释放；四个文件 `node --check` 全 exit=0。
 - 补验（提交后追加，替代原遗留）：`ensureOrigin()` 的另两条路径已对批 A–D 单独复跑 —— 复用已起服务（手动起 8126、`ORIGIN` 不设）与 `ORIGIN` 覆盖（服务起在 8131）各四个探针全部 PASS；两条路径下手动起的服务进程在探针跑完后仍存活、无 `EADDRINUSE`，即确实复用而未重复起服务；四个文件 grep 无写死的 `127.0.0.1` / `8126` / `localhost`。原「本轮未对批 A–D 单独复跑」的遗留作废。
+
+## 11.74 首页极简重做：对齐 Vercel / Linear 排版纪律（批次 89）
+
+- 作者原话（任务书）：「对比大厂网站UI设计，帮我对齐一下大厂，我觉得现在这样不仅AI味很重，而且很低级。」问卷选定：对齐 Vercel / Linear 极简风；保留红点缀与衬线标题、去掉编号与双横线；本轮只改首页。
+- 背景：去 AI 味（§11.69）之后首页仍是「巨字工程出版」版式 —— 照片上的巨字、右侧 LATEST 样张卡、01–04 编号、3px 双横线栏头、DAY / WEEK 等宽编号纹理、逐行红勾。
+- 改动（首页专属）：
+  - `app/page.tsx` 整页重写：hero 去掉照片背景与右栏样张卡，只留作者原话作标题 + 一句自述 + 两个入口（主按钮「开始第一课」、次入口「全部 N 篇文章 →」文字链）；课程区从「backend 整门摊开 + 右栏四门」改为五门等权发丝线行；系列栏目去掉巨字计数与红勾；深色收尾区块去掉编号。
+  - 新增首页专属类 `.h-*`（hero / 区块头 / 文章行 / 课程行 / 系列 / 深色收尾），不碰 `.shead` / `.snum` / `.smeta` / `.arow` —— 其它页面本轮不动。
+  - `components/editorial-list.tsx` 加可选 `variant="home"`：首页行去掉编号栏与「N 分钟」、不显示系列（首页下方已有系列区块），用 `.h-row*` 类。
+  - 删掉随首页一起失效的 CSS：`.hero*` / `.side-*` / `.learn-grid` / `.course-*` / `.cr-*` / `.week*` / `.day*` / `.accept-note` / `.ser*` / `.darkband*` / `.dark-*` / `.focus*` / `.feeds` / `.feed` / `.gh-big`，以及 `--hero-creed-scrim*` 两个令牌（4 行定义）；排版分组、错开入场、reduced-motion 与 print 段里指向旧类的选择器同步改写。
+- 改动（超出首页范围的四处，如实记）：
+  - 刊头底边 `3px double var(--rule)` 改为 `1px solid var(--line)`，`--nav-rule` 同步 3px 改为 1px（吸顶偏移算式不受影响）。
+  - 导航去掉红色下划线，当前页改用字色 + 字重；`.idx a i` 相关规则删除。
+  - 检索入口从 2px 下划线改成带边框的小方框，键帽补圆角与底色。
+  - 主题切换按钮常态去掉边框（悬停才浮出发丝线）。
+- 与此前决定的冲突处理：作者原话「问题不大，我们再来！」按 §11.69 的决定保留为 hero 标题，但去掉了照片背景与海报式处理；如果要连这句也换掉，需站主另行决定。
+- 闸门基线：`npm run check` rc=0（check-home.log；`check:ui` 扫 128 个源文件 · 19 个 @keyframes · 违规 0 处 0 类；eslint 仍只有 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-home.log）。
+- 实机验证：`batchE-verify` PASS、`zm-interact` 全部通过、`batchF-shots` 实测首页首屏 `heroBottom 700` / `h1Top 287` / `rowTops [847, 979, 1111]` / `rowsInFirstScreen 1` / `sections 3` / `courses 5` / `series 3`；整页高 3402px。
+- 探针契约改写（因为首页版式变了）：
+  - `zm-interact` 的 D2 段：`.hero-eyebrow` 改 `.h-eyebrow`；「自述行 ABOUT 链接首屏可达」改为「主入口『开始第一课』首屏可达」（署名行已随版式删除）。
+  - `zm-interact` 的 D4 段：`.a-desc` / `.arow` / `.shead` / `.hero-side .side-title` 改 `.h-row-desc` / `.h-row` / `.h-sec-head`；密度契约从「≥2 行起 / ≥1 行完整」改为「≥1 行起」—— 极简 hero 留白加大后首屏只剩 1 行起始（heroBottom 700）。**这是产品侧契约的放宽，如实记。**
+  - `batchF-shots` 的首屏指标选择器同步改成 `.h-*`。
+- 视觉评审（`qwenwork_media_read`，三轮）：第一轮指出刊头黑线、导航红下划线、合成伪粗宋、副文太淡、双按钮平权、列表对齐等 8 处，全部改完后第二轮逐条判「到位」；第三轮整页评审指出列表基线、课程卡片 3+2 断行、系列标题换行、深色区块贴边 4 处，全部改完。**一处评审意见经实测证伪**：第三轮称文章行基线未对齐，实测 `align-items: baseline` 已生效，三栏首行文本框底边为 893.8 / 894.8 / 893.8（差 1px 以内），未再改。
+- 遗留：
+  - 评审认为当前最大差距是全局色彩体系（暖纸面 vs 大厂冷中性灰阶；暗色底被判为纯黑 —— 实测暗色画布是 `#121418`，不是纯黑）。改配色是全站工程（300+ 页面、对比度闸、DESIGN.md 与 tokens.json 都要跟），本轮按「只改首页」的范围未动，留给站主定。
+  - 首屏密度契约已放宽（见上）。
+  - 内页仍是旧版式（`.shead` 编号 + 双横线 + `.arow` 编号栏），与首页视觉语言暂不一致；下一批推到内页时统一。
+  - `.crop-marks` 在 app/ 与 components/ 里查不到渲染点（存量死 CSS），本轮未动。
+  - 本批未做 git 写操作。
