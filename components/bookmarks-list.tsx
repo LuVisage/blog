@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { format, parseISO } from 'date-fns'
 import { zhCN } from 'date-fns/locale'
@@ -65,12 +65,42 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
     removeBookmark(slug)
   }
 
+  // 读取前后各有一句话要念给读屏听。live region 必须一直在 DOM 里、只在文本变化时播报，
+  // 所以它不能塞进下面任何一个分支 —— 分支是互斥的，容器会随分支一起卸载重建。
+  const statusText = !ready
+    ? '正在读取本机收藏'
+    : !available
+      ? '收藏夹不可用：当前浏览器禁用了本地存储'
+      : items.length === 0
+        ? '收藏夹是空的'
+        : `已读取 ${items.length} 篇收藏`
+
+  let body: ReactNode
+
   if (!ready) {
-    return (
+    body = (
       <>
         <p className="body-sm" data-js-only style={{ color: 'var(--muted)' }}>
           正在读取本机收藏…
         </p>
+        {/* 骨架与真行同形（同一个 .bookmarks-row、同一套行高与间距），列表出现时版面不再整体下移。
+            骨架对读屏隐藏，状态由下面那段 live region 负责。 */}
+        <ul className="bookmarks-list" data-js-only aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="bookmarks-row">
+              <div className="bookmarks-row__main">
+                <div className="bookmarks-row__meta">
+                  <span className="skeleton-line" style={{ width: '64px', height: '13px' }} />
+                  <span className="skeleton-line" style={{ width: '84px', height: '13px' }} />
+                </div>
+                <span className="skeleton-line" style={{ width: '58%', height: '24px', marginTop: '11px' }} />
+                <span className="skeleton-line" style={{ width: '92%', height: '14px', marginTop: '11px' }} />
+                <span className="skeleton-line" style={{ width: '46%', height: '14px', marginTop: '6px' }} />
+              </div>
+              <span className="skeleton-line" style={{ width: '40px', height: '40px', flexShrink: 0 }} />
+            </li>
+          ))}
+        </ul>
         <noscript>
           <p className="body-sm" style={{ color: 'var(--muted)' }}>
             收藏夹保存在当前浏览器里，读取它需要启用 JavaScript；这份清单不会上传到任何服务器。
@@ -78,10 +108,8 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
         </noscript>
       </>
     )
-  }
-
-  if (!available) {
-    return (
+  } else if (!available) {
+    body = (
       <div ref={emptyRef}>
         <EmptyState
           icon={<IconBookmark size={36} strokeWidth={1.5} style={{ color: 'var(--accent-text)' }} />}
@@ -90,10 +118,8 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
         />
       </div>
     )
-  }
-
-  if (items.length === 0) {
-    return (
+  } else if (items.length === 0) {
+    body = (
       <div ref={emptyRef}>
         <EmptyState
           icon={<IconBookmark size={36} strokeWidth={1.5} style={{ color: 'var(--accent-text)' }} />}
@@ -103,49 +129,58 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
         />
       </div>
     )
+  } else {
+    body = (
+      <section aria-labelledby="bookmarks-list-title">
+        <div className="bookmarks-toolbar">
+          <h2 id="bookmarks-list-title" className="eyebrow">
+            已收藏 · {items.length} 篇
+          </h2>
+          <span className="caption" style={{ color: 'var(--muted)' }}>
+            仅保存在此浏览器
+          </span>
+        </div>
+
+        <ul ref={listRef} className="bookmarks-list" tabIndex={-1} aria-label="收藏的文章">
+          {items.map((post) => (
+            <li key={post.slug} className="bookmarks-row">
+              <div className="bookmarks-row__main">
+                <div className="bookmarks-row__meta">
+                  {post.category && <span className="eyebrow eyebrow-accent">{post.category}</span>}
+                  <span className="meta">{format(parseISO(post.date), 'yyyy.MM.dd', { locale: zhCN })}</span>
+                  <span className="meta">{post.readingTime} 分钟</span>
+                </div>
+                <Link
+                  href={`/posts/${post.slug}`}
+                  data-bookmark-link={post.slug}
+                  className="bookmarks-row__title"
+                >
+                  {post.title}
+                </Link>
+                {post.description && <p className="bookmarks-row__desc">{post.description}</p>}
+              </div>
+              <button
+                type="button"
+                onClick={() => handleRemove(post.slug)}
+                className="bookmarks-row__remove pressable"
+                aria-label={`从收藏夹移除《${post.title}》`}
+                title="移出收藏"
+              >
+                <IconX size={15} strokeWidth={1.75} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
   }
 
   return (
-    <section aria-labelledby="bookmarks-list-title">
-      <div className="bookmarks-toolbar">
-        <h2 id="bookmarks-list-title" className="eyebrow">
-          已收藏 · {items.length} 篇
-        </h2>
-        <span className="caption" style={{ color: 'var(--muted)' }}>
-          仅保存在此浏览器
-        </span>
-      </div>
-
-      <ul ref={listRef} className="bookmarks-list" tabIndex={-1} aria-label="收藏的文章">
-        {items.map((post) => (
-          <li key={post.slug} className="bookmarks-row">
-            <div className="bookmarks-row__main">
-              <div className="bookmarks-row__meta">
-                {post.category && <span className="eyebrow eyebrow-accent">{post.category}</span>}
-                <span className="meta">{format(parseISO(post.date), 'yyyy.MM.dd', { locale: zhCN })}</span>
-                <span className="meta">{post.readingTime} 分钟</span>
-              </div>
-              <Link
-                href={`/posts/${post.slug}`}
-                data-bookmark-link={post.slug}
-                className="bookmarks-row__title"
-              >
-                {post.title}
-              </Link>
-              {post.description && <p className="bookmarks-row__desc">{post.description}</p>}
-            </div>
-            <button
-              type="button"
-              onClick={() => handleRemove(post.slug)}
-              className="bookmarks-row__remove pressable"
-              aria-label={`从收藏夹移除《${post.title}》`}
-              title="移出收藏"
-            >
-              <IconX size={15} strokeWidth={1.75} />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <p className="sr-only" role="status">
+        {statusText}
+      </p>
+      {body}
+    </>
   )
 }

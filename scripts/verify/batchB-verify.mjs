@@ -127,7 +127,7 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
       await page.waitForTimeout(400)
       const r = await page.evaluate(() => {
         const h1 = document.querySelector('h1.heading-1')?.textContent?.trim() ?? ''
-        const rows = document.querySelectorAll('.arow').length
+        const rows = document.querySelectorAll('.h-row').length
         const empty = !!document.body.textContent?.includes('还没有文章')
         const chips = [...document.querySelectorAll('.chip')].filter((c) => c.getBoundingClientRect().width > 0).length
         const bar = document.querySelector('.btn-ghost')?.parentElement

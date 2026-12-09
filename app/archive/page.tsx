@@ -47,7 +47,6 @@ export default function ArchivePage() {
       {allPosts.length > 0 && (
         <section className="mb-16">
           <div className="shead" style={{ flexWrap: 'wrap' }}>
-            <span className="snum" aria-hidden="true">01</span>
             <h2>写作日历</h2>
             <span className="smeta">{activeMonths} 个活跃月份</span>
           </div>
@@ -64,7 +63,7 @@ export default function ArchivePage() {
                 <section>
                   <div
                     className="flex items-end justify-between gap-4 pb-3 mb-2"
-                    style={{ borderTop: '2px solid var(--rule)', paddingTop: 'var(--space-16)' }}
+                    style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--space-16)' }}
                   >
                     <h2 className="heading-1" style={{ lineHeight: 1 }}>{year}</h2>
                     <span className="eyebrow mb-1.5">{yearCount} 篇 · {months.length} 个月</span>
@@ -77,8 +76,9 @@ export default function ArchivePage() {
                     >
                       {/* 月份标签跟随整月滚动：md 以上网格项默认 stretch，盒子撑满该月行高，
                           所以 sticky 的可行范围正好是这一个月（§11.12）。
-                          吸顶偏移与页头同源：--nav-h + --nav-rule（双规底边 3px）才是页头盒高，
-                          此前写死 90px 与任何令牌无关联（D-54）。64 + 3 + 23 = 90px，数值不变。 */}
+                          吸顶偏移与页头同源：--nav-h + --nav-rule 才是页头盒高，
+                          此前写死 90px 与任何令牌无关联（D-54）。§11.74 把 --nav-rule 从 3px 收到 1px，
+                          所以现在是 64 + 1 + 23 = 88px。 */}
                       <div className="eyebrow pt-5 md:sticky md:top-[calc(var(--nav-h)+var(--nav-rule)+23px)]">{MONTH_NAMES[month - 1]}</div>
                       <div>
                         {posts.map((post) => (

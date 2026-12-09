@@ -117,14 +117,11 @@ function McpTrace() {
       />
 
       <ol className="mt-4 space-y-2">
-        {MCP_WIRE.slice(0, shown).map((message, index) => {
+        {MCP_WIRE.slice(0, shown).map((message) => {
           const outgoing = message.dir === '→'
           return (
             <li key={message.method} className="p-3" style={{ border: '1px solid var(--line)', borderRadius: 'var(--radius-xs)' }}>
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="meta tabular-nums" style={{ color: 'var(--muted)' }}>
-                  {String(index + 1).padStart(2, '0')}
-                </span>
                 <span className="text-sm font-mono font-semibold" style={{ color: 'var(--ink)' }}>
                   {message.method}
                 </span>

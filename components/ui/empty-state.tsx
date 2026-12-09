@@ -18,7 +18,7 @@ interface EmptyStateProps {
   }
 }
 
-/** 空态是一间排印的空房：2px 墨线开合、巨字黑体标题、红色记号，不是一张浮卡。 */
+  /** 空态是一间排印的空房：发丝线开合、巨字黑体标题、红色记号，不是一张浮卡。 */
 export function EmptyState({
   className,
   icon,
@@ -47,7 +47,7 @@ export function EmptyState({
   return (
     <div
       className={`text-center py-20 sm:py-24 ${className ?? ''}`}
-      style={{ borderTop: '2px solid var(--rule)', borderBottom: '1px solid var(--line)' }}
+        style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}
     >
       <div className="inline-flex items-center justify-center mb-6" style={{ color: 'var(--accent-text)' }}>
         {icon ?? (

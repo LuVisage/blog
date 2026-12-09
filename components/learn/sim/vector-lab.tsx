@@ -76,7 +76,7 @@ export function VectorLab({ presets = false }: { presets?: boolean }) {
       </div>
 
       <ol className="mt-5 space-y-2.5">
-        {hits.map((hit, rank) => (
+        {hits.map((hit) => (
           <li key={hit.doc.id} className="surface" style={{ borderRadius: 'var(--radius-xs)' }}>
             <button
               type="button"
@@ -84,9 +84,6 @@ export function VectorLab({ presets = false }: { presets?: boolean }) {
               className="w-full text-left p-3.5"
             >
               <div className="flex items-baseline gap-2.5">
-                <span className="meta tabular-nums" style={{ color: 'var(--accent-text)' }}>
-                  {String(rank + 1).padStart(2, '0')}
-                </span>
                 <span className="text-sm font-medium" style={{ color: 'var(--ink)' }}>
                   {hit.doc.heading}
                 </span>

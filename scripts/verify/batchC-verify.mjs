@@ -36,10 +36,10 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
   await page.goto(O + '/posts/', { waitUntil: 'load', timeout: 60000 })
   await page.waitForTimeout(400)
   const list = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll('.arow')].map((row) => ({
-      title: row.querySelector('.a-title')?.textContent?.trim() ?? '',
-      tags: row.querySelectorAll('.a-tags a').length,
-      series: row.querySelectorAll('a.a-ser').length,
+    const rows = [...document.querySelectorAll('.h-row')].map((row) => ({
+      title: row.querySelector('.h-row-title')?.textContent?.trim() ?? '',
+      tags: row.querySelectorAll('.h-row-tags a').length,
+      series: row.querySelectorAll('a.h-row-cat[href*="/series/"]').length,
     }))
     return rows
   })
@@ -50,9 +50,9 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
   await page.goto(O + '/series/%E5%8D%9A%E5%AE%A2%E6%90%AD%E5%BB%BA/', { waitUntil: 'load', timeout: 60000 })
   await page.waitForTimeout(400)
   const series = await page.evaluate(() => ({
-    selfLinks: document.querySelectorAll('a.a-ser').length,
-    rows: document.querySelectorAll('.arow').length,
-    catLinks: document.querySelectorAll('a.a-cat').length,
+    selfLinks: document.querySelectorAll('a.h-row-cat[href*="/series/"]').length,
+    rows: document.querySelectorAll('.h-row').length,
+    catLinks: document.querySelectorAll('a.h-row-cat[href*="/categories/"]').length,
   }))
   ok('[P1-9] 系列详情页行内不再链回自己', series.rows > 0 && series.selfLinks === 0, JSON.stringify(series))
   await ctx.close()
@@ -106,13 +106,15 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
     const shead = document.querySelector('.shead')
     return {
       hasShead: !!shead,
-      snum: shead?.querySelector('.snum')?.textContent?.trim(),
+      snum: shead?.querySelector('.snum')?.textContent?.trim() ?? null,
       h2: shead?.querySelector('h2')?.textContent?.trim(),
       smeta: shead?.querySelector('.smeta')?.textContent?.trim(),
       oldEyebrow: !!document.querySelector('.min-w-0 > .eyebrow'),
     }
   })
-  ok('[P1-12] /tags 出现与 /categories、/series 同款的编号栏头（h2 不与 h1 同名）', t.hasShead && t.snum === '01' && t.h2 === '标签索引' && !t.oldEyebrow, JSON.stringify(t))
+  // §11.75 起栏头不再挂编号：断言从「编号为 01」翻成「没有编号」。
+  ok('[P1-12] /tags 栏头与 /categories、/series 同款：h2 不与 h1 同名，且已去掉编号',
+    t.hasShead && t.snum === null && t.h2 === '标签索引' && !t.oldEyebrow, JSON.stringify(t))
 
   // ledger-row 描述行两行截断：真实数据里 desc 都不够长，量不出截断，
   // 所以往第一条 desc 里注入长文本再量（只读页面，不改源文件）。

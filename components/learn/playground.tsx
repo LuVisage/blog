@@ -86,7 +86,7 @@ function Callout({ tone, children }: { tone: string; children: ReactNode }) {
   return (
     <div
       className="p-3.5"
-      style={{ border: '1px solid var(--line-strong)', borderLeft: `2px solid ${tone}`, borderRadius: 'var(--radius-xs)' }}
+      style={{ border: '1px solid var(--line-strong)', borderLeft: `1px solid ${tone}`, borderRadius: 'var(--radius-xs)' }}
     >
       {children}
     </div>

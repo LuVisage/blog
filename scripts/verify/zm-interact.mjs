@@ -236,7 +236,8 @@ const focusedInput = (page) => page.evaluate((s) => document.activeElement === d
     const cs = getComputedStyle(el)
     return { size: cs.fontSize, weight: cs.fontWeight }
   })
-  note(h.size === '22px' && h.weight === '900', `文尾订阅题头巨字嗓音 22px/900（${h.size}/${h.weight}）`)
+  // §11.75 起衬线标题统一收到 700（宋体无真粗体，900 是合成伪粗）。
+  note(h.size === '22px' && h.weight === '700', `文尾订阅题头 22px/700（${h.size}/${h.weight}）`)
   await ctx.close()
 }
 

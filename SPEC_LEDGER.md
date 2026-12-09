@@ -3155,5 +3155,113 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 评审认为当前最大差距是全局色彩体系（暖纸面 vs 大厂冷中性灰阶；暗色底被判为纯黑 —— 实测暗色画布是 `#121418`，不是纯黑）。改配色是全站工程（300+ 页面、对比度闸、DESIGN.md 与 tokens.json 都要跟），本轮按「只改首页」的范围未动，留给站主定。
   - 首屏密度契约已放宽（见上）。
   - 内页仍是旧版式（`.shead` 编号 + 双横线 + `.arow` 编号栏），与首页视觉语言暂不一致；下一批推到内页时统一。
-  - `.crop-marks` 在 app/ 与 components/ 里查不到渲染点（存量死 CSS），本轮未动。
+    - `.crop-marks` 在 app/ 与 components/ 里查不到渲染点（存量死 CSS），本轮未动。
+    - 本批未做 git 写操作。
+
+## 11.75 内页统一到首页极简版式：去编号、去双横线（批次 90）
+
+- 作者原话（任务书）：「把内页（文章列表、文章详情、归档、分类、标签、系列）统一成首页那套极简版式，去掉编号和双横线；改完照旧跑 check、build 和探针。」
+- 背景：§11.74 只改首页，内页仍是旧版式 —— `.shead` 3px 双横线 + `.snum` 编号、`.arow` 四栏带编号栏、条目行首序号、右栏 IndexRail 序号、TOC 条目编号、章节条 01/13、归档页 2px 近黑顶边，与首页视觉语言不一致。
+- 改动（枚举范围内的六类页面）：
+  - 区块头 `.shead`：3px 双横线改为 `border-bottom: 1px solid var(--line)`；`.shead h2` 从 `clamp(28px, 3vw, 38px)/900` 收到 `--text-h3`/700；`.smeta` 从等宽 11px 改无衬线 caption；`.snum` 类与全仓 15 处 `<span className="snum">` 一并删除（about 3 / archive 1 / categories 3 / series 1 / subscribe 4 / uses 2 / tag-index 1）。
+  - 文章行：`components/editorial-list.tsx` 去掉 `variant`，列表页与首页统一走 `.h-row`（日期 / 标题摘要 / 分类标签三栏，无编号栏、无「N 分钟」）；`.arow` / `.a-idx` / `.a-date` / `.a-main` / `.a-title` / `.a-desc` / `.a-tax` / `.a-cat` / `.a-ser` / `.a-tags` 整族 CSS 连同三处断点覆盖、reduce / print 段选择器一并删除；首页改传 `hideSeries`。
+  - 条目行 `components/ledger-row.tsx`：删除 `ordinal` 属性与行首序号，6 个调用点（categories 2 / series 1 / tag-index 1 / related-posts 1 / about-sections 1）同步摘掉；没有 `lead` 的行从三栏（36px 空槽）改为两栏，有 `lead`（友链头像）的行保持三栏。
+  - 右栏 `components/index-rail.tsx`：删除行首序号。
+  - 详情页：`components/toc.tsx` 删除条目编号 `.toc-num` 与激活项红色短标 `.indicator-bar`（两个类的 CSS 一并删除）；`components/chapter-bar.tsx` 删除红色 `01/13` 章节位置读数（章节标题与百分比仍在），随之 `useTocIndex` 全仓无引用、已从 `use-toc-spy.ts` 删除；`.phead-rule` 2px 墨线改 1px 发丝线；`.pmeta-row` / `.ptags` / `.sn-k` / `.psub-*` 等宽改无衬线；`.ptitle` 字重 900 改 400；`.seriesnav` 阴影改 `--shadow-hairline`；`.psub` 2px 改 1px；`post-nav__item` 顶边 `--line-strong` 改 `--line`。
+  - 归档页：年份块 2px 顶边与 `.editorial__meta-line` 的 2px 近黑顶边都改为 1px `--line`；月份吸顶注释里的旧算式（64 + 3 + 23 = 90px）更正为 64 + 1 + 23 = 88px。
+  - `components/page-masthead.tsx`：规线条去掉 `border-top: 2px solid var(--ink)`，只留 1px 发丝线；右端计数从红色 `.eyebrow-accent` 改 muted `.eyebrow`。
+  - 全站排版语言：`.eyebrow` / `.meta` 去等宽与 uppercase；`.heading-1` 字重 900 改 400、`.section-title` 与 `.psub-h` 900 改 700（Windows 宋体无真粗体，900 是合成伪粗）；`.section-title::before` 红方块删除；新增 `.read-rule__fill--ink`（分类 / 系列 / 标签的篇数条改墨色，阅读进度条仍为红色）。
+- 改动（超出枚举范围的连带影响，如实记）：
+  - `.shead` / `.snum` / `.eyebrow` / `.meta` 是全局类，除枚举的六类页面外还改动了 `/about`、`/subscribe`、`/uses`（各页栏头编号删除、`uses` 页条目序号删除），以及 `/learn`、`/learn/[course]`、`/bookmarks` 等用 `.eyebrow` / `.eyebrow-accent` / `LedgerRow` 的页面。
+  - `LedgerRow` 左槽改动波及 `/learn` 与课程页（行由三栏变两栏，左侧 36px 空槽消失）；实机确认无横向溢出、内容左边缘与页面其他元素齐平。
+  - 未动的范围外残留（留待站主定）：`/learn` 右栏仍有 01–05 序号；`/projects` 与 `/about` 的项目列表仍有 `issue-badge` 01/02 编号；`.slash-page__card` 2px 顶边（订阅 / 隐私 / 条款等 slash 页）；搜索页 `.field-rule` 2px 下边线；正文引用块 3px 红色竖线与表头 2px 下边线（内容排版，保留）。
+- 闸门基线：`npm run check` rc=0（check-inner.log；`check:ui` 扫 128 个源文件 · 19 个 @keyframes · 时长 8 / 缓动 107 / 属性 145 / 语汇 10 / 颜色 103 / 动画引用 19 / 工具类 72 · 违规 0 处 0 类；eslint 仍只有 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-inner.log）。
+- 实机验证（服务 8126，readiness 轮询后执行）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0 且首页首屏指标未变（`heroBottom 700` / `h1Top 287` / `rowTops [847, 979, 1111]` / `rowsInFirstScreen 1` / `sections 3` / `courses 5` / `series 3`）。
+- 探针契约改写（因为选择器与版式变了）：
+  - `batchA`：`.a-tax a.a-cat` / `.a-tax span.a-cat` 改 `.h-row-tax a.h-row-cat[href*="/categories/"]` / `.h-row-tax span.h-row-cat`；「未归类」断言从「颜色弱化」改为「不可点（span 而非 a）」—— 极简行里分类与「未归类」同为 muted，区分点只剩不可点。**这是产品侧契约的放宽，如实记。**
+  - `batchB`：`.arow` 改 `.h-row`。
+  - `batchC`：行选择器改 `.h-row` / `.h-row-title` / `.h-row-tags a` / `a.h-row-cat[href*="/series/"]`；P1-12 从「栏头编号为 01」翻成「栏头没有编号」。
+  - `batchD`：P2-1 首页区块头改用 `.h-more`（§11.74 遗留的旧断言一并修）；P2-9 系列链接改 `a.h-row-cat[href*="/series/"]`；P2-11 吸顶 top 的期望值改为从 `--nav-h` / `--nav-rule` 令牌推导（此前写死 90px，§11.74 把 `--nav-rule` 收到 1px 后会假红）。
+  - `zm-interact`：文尾订阅题头字重期望 900 改 700。
+- 视觉评审（`qwenwork_media_read`，三轮 + 一轮范围外页面）：
+  - 第一轮指出分类 / 标签 / 系列页行首与右栏序号、详情页 TOC 编号与红色短标、归档页 2px 近黑线、页头红色计数、条目行红色比例条 —— 全部改完。
+  - 第二轮确认编号与粗线清空，并追加章节条 01/13 与 TOC 激活项红色短标 —— 一并删除。
+  - 第三轮确认全部范围内页面无编号、无粗线、无成片红色。**一处评审意见经 DOM 探针证伪**：评审称列表页 H1 下方仍有「粗黑实线」，实测这些页面标题附近全部是 1px `rgb(214,212,205)` 发丝线，无 >=2px 边框；真正的 2px 近黑线只在归档页 `.editorial__meta-line`，已改。
+  - DOM 探针（桌面 1440 + 移动 390，覆盖 10 条范围内路由）：除正文引用块 3px 红色竖线与表头 2px 下边线外，范围内页面已无 >=2px 边框或 2–6px 高的条。
+- 遗留：
+  - 首屏密度契约（§11.74 放宽）与本批「未归类」契约放宽均未回收。
+  - 范围外残留编号与 2px 线条见上，留待站主决定是否一并收。
+    - `.crop-marks` 仍是存量死 CSS，本轮未动。
+    - 本批未做 git 写操作。
+
+## 11.76 收掉范围外残留的编号与 2px 线条（批次 91）
+
+- 作者原话（任务书）：「把范围外残留的编号和2px线条一并收掉，改完照旧跑 check、build 和探针。」
+- 背景：§11.75 只覆盖枚举的六类页面。全站 DOM 探针（36 条路由）查出范围外还有一批编号与 2px 线条，另有一处 §11.75 的漏网 —— 正文 H2 上方由 CSS 计数器生成的红色章节号（伪元素，DOM 文本探针抓不到）。
+- 改动（编号，全部删除）：
+  - `app/learn/page.tsx`：右栏「课程跳转」行首 01–05 序号；课程区块的红色 `Course 01` eyebrow（连带 `md:grid-cols-[92px_minmax(0,1fr)]` 左槽一起收掉，区块头改单列）。
+  - `components/about-sections.tsx`：项目列表 `issue-badge` 01/02 序号（`/about` 与 `/projects` 共用），行网格从三栏改两栏；`.issue-badge` 与 `.group:hover .issue-badge` 规则一并删除。
+  - `app/subscribe/page.tsx`：阅读器清单 01–05 序号；随之 `pad()` 辅助函数全页无引用，已删除。
+  - `components/search-page.tsx`：「最近发布」与搜索结果两处行首序号，结果行网格从三栏改两栏。
+  - `components/learn/tick-list.tsx`：勾选清单行首 01–05 序号，行网格从三栏改两栏（`i` 仍用于勾选回调与 key）。
+  - `app/not-found.tsx`：栏目导航 01–05 序号。
+  - `components/learn/sim/{algo-lab,chunk-lab,graph-player,trace-player,vector-lab}.tsx`：模拟器里的步骤 / 块 / 排名 / 日志行序号。
+  - `.prose h2::before`：正文每个 H2 上方的红色 mono 章节号（`counter(prose-h2, decimal-leading-zero)`）与 `.prose` 上的 `counter-reset: prose-h2` —— §11.75 漏网，文章详情页与全部课时页都受影响。
+- 改动（2px 线条，全部改 1px 发丝线）：
+  - CSS：`.prose thead th` 表头下边线、`.field-rule` 搜索框下边线、`.slash-page__card` 顶边、`.bookmarks-toolbar` 下边线、`.prose kbd` 下边宽（该规则当前无渲染点，顺手收平）。
+  - TSX 内联：`app/learn/page.tsx` 区块顶边、`components/ui/empty-state.tsx` 空态顶边（注释同步）、`components/ui/toast.tsx` 顶边、`components/header.tsx` 移动抽屉下边、`components/posts-calendar.tsx` 写作日历顶边、`components/search-page.tsx` 区块顶边、`components/learn/playground.tsx` 提示条左边、`components/learn/sim/{algo-lab,chunk-lab,graph-player}.tsx` 三处色标左边、`app/not-found.tsx` 与 `app/error.tsx` 各自那份 masthead 副本的 2px 墨线顶边。
+- 保留（不是编号 / 不是分隔线，如实记）：
+  - 语义标签：`Week 01` / `Day 01`（`learn/page.tsx`、`week-strip.tsx`）、课程页进度网格的课次号、week-strip chip 里的课次号（窄屏下它是 chip 唯一可见标签，另有 sr-only 标题兜底）、`uses` / `course-overview` 的 `pad()` 计数。
+  - 图形与控件：勾选图形的两条 2px 边（构成对勾形状）、滑块轨道 3px、阅读进度条 3px、滚动条拇指 3px 内边、各处 `outline: 2px` 焦点环。
+  - 正文引用块 `.prose blockquote` 的 3px 红色竖线：作者原话只点了「编号和 2px 线条」，3px 不在范围内，未动。
+  - 404 页右上的红色「此路不通」与 500 页的红色「渲染失败」：属红色文字，不在本次范围内，未动（`PageMasthead` 的计数已在 §11.75 改 muted，这两页自带 masthead 副本，仍是红色）。
+- 闸门基线：`npm run check` rc=0（check-inner2.log；`check:ui` 扫 128 个源文件 · 19 个 @keyframes · 时长 8 / 缓动 106 / 属性 144 / 语汇 10 / 颜色 103 / 动画引用 19 / 工具类 69 · 违规 0 处 0 类；eslint 仍只有 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 329 页，产物审计通过（build-inner2.log）。
+- 实机验证（服务 8126，readiness 轮询后执行）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0。
+- 全站 DOM 探针（36 条路由，桌面 1440）：改动前 17 条静态/索引页里 7 条有 2px 线条或编号，改动后这 17 条全部「干净」；剩余命中只有三类 —— 正文引用块 3px 红色竖线、语义课次号（Week / Day / 进度网格）、代码块里的数字。`.prose h2::before` 的 `content` 实测为 `none`。
+- 视觉评审（`qwenwork_media_read`，两轮）：第一轮覆盖 8 个改动页面，逐张判「可上线」，并指出课时页正文 H2 上方仍有红色「01」—— 经查证是 CSS 计数器伪元素（§11.75 漏网），已删除；第二轮复查详情页与课时页正文中部，确认无编号残留、无间距塌陷、内容自带编号（1.1 / 1.）保留。
+- 遗留：
+  - 正文引用块 3px 红色竖线、404 / 500 页红色状态字未动（不在「编号 / 2px」范围内）。
+  - `.prose h1–h4` 仍是 `font-weight: 900`（合成伪粗），与 §11.75 把其它衬线标题收到 700 / 400 的判断不一致，未在本次范围内动。
+    - `.crop-marks` 仍是存量死 CSS。
+    - 本批未做 git 写操作。
+
+## 11.77 UI 实验室：十个 UI 名词与示例（批次 92）
+
+- 作者原话（任务书）：「在网上找一些前端UI设计技巧和UI名词并逐一实现。」澄清后确认：先建独立演示页，再把适合的技巧应用到现有页面；数量 8–10 个；排版 / 交互动效 / 现代 CSS 与平台能力 / 无障碍均衡覆盖。
+- 检索：web 搜索 UI 设计原则、字阶与层级、现代 CSS 与浏览器平台能力、微交互框架、无障碍清单五路；选出十个名词后逐个回站内核对现状，再决定哪些能落到现有页面。
+- 新增 `/ui-lab/`（`app/ui-lab/page.tsx` + `components/ui-lab/{lab-section,lab-demos}.tsx` + `app/globals.css` 第 26 节）：十个名词各占一节，每节固定「是什么 / 为什么 / 本站」三行加一个可交互示例；页首是锚点目录，页尾附 8 条未展开名词。
+  - 字阶与流体字号：比例可切 1.20 / 1.25 / 1.33，实时算出六级字阶。
+  - 视觉层级：平权 / 只加粗 / 完整层级三张卡并排。
+  - 换行微调：balance 与 pretty 各一组关 / 开对照，容器宽窄可切。
+  - 微交互四段式：收藏按钮状态机走完触发 → 规则 → 反馈 → 循环，读取中 disabled。
+  - 缓动与时长：四条赛道（linear / ease-in / ease-out / spring）加六档时长可切。
+  - 骨架屏：骨架 / spinner 可切，重新加载演示切换瞬间。
+  - 容器查询：滑块改容器宽度，400px 以下卡片由横排变纵排。
+  - 滚动驱动动画：CSS scroll() / view() 时间轴，无 JS，带 @supports 降级。
+  - 焦点可见性与跳转链接：Tab 走一遍，另用脚本 focus 到 tabIndex="-1" 的正文块。
+  - 实时区域：加一条 / 清空，sr-only 的 role="status" 播报条数。
+- 落到现有页面（只动一处，两项都是真缺口）：
+  - `components/bookmarks-list.tsx`：加载态由一行「正在读取本机收藏…」换成与 `.bookmarks-row` 同形的三行骨架屏（`aria-hidden`），列表出现时版面不再整体下移。
+  - 同文件补 `role="status"` 实时区域：读取中 / 不可用 / 空 / 已读 N 篇四种状态各有一句话，容器常驻，不随分支卸载重建。
+- 闸门改动（`scripts/ui-discipline.mjs`，三处，全部带理由并自证命中）：
+  - R3 / R6 改用 `splitTop()` 按顶层逗号切分。此前裸 `value.split(',')` 会把 `cubic-bezier(0.55, 0, 1, 0.45)` 的参数当成属性名，报出「transition 里有 0 / 1 / 0.45)」这类假警报。这是闸门自身的解析 bug，修它不放宽任何规则。
+  - `EXCEPT.ease` 新增四条：`.lab-ball--linear`、`.lab-ball--in`、`.lab-ball--spring`（缓动对照一节的存在意义就是摆出站内禁用的曲线，各按选择器只放行自己那一条）与 `.lab-scroll__fill`（与 `.reading-progress__fill` 同理，滚动时间轴必须 linear）。
+  - `EXCEPT.tw` 新增一条：`components/ui-lab/lab-demos.tsx` 里的 `ease-in`。R8 按整行文本匹配，把演示文案里的这个词当成了 Tailwind 工具类；按「文件 + 词」点名而非行号，并进 `expectedExcept` 自证。
+- 实验室自身的颜色修正（视觉评审后）：
+  - `.lab-demo` 面板用 `--surface-2`，与 `.skeleton-line` 默认底色同色，占位块只剩扫光可见；实验室里改用 `--surface-3`（亮暗都反过来一档）。
+  - `--skeleton-sweep` 的中心色在亮暗两套里都正好等于 `--surface-3`，换块底之后扫光跟着消失；新增 `--lab-sweep` 令牌（中心取 `--line-strong`），并只覆盖 `background-image` / `background-repeat` —— 用 `background` 简写会把基础规则里的 `background-size: 45% 100%` 重置成 auto，扫光从光带变成整块闪。
+  - `.lab-track__lane` 边框由 `--line` 改 `--line-strong`：深色下轨道边界与背景区分太弱。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 9 / 缓动 122 / 属性 163 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页（多出的一页即 `/ui-lab/`），产物审计通过。
+- 实机验证（服务 8126，readiness 轮询后执行）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0。
+- `/ui-lab` 专项探针（临时脚本，20 项全绿）：十节与目录锚点全部命中；四条曲线实测互不相同；时长档可切；容器 560px 横排、320px 纵排且视口恒为 1440；微交互读取态 disabled 之后 aria-pressed 变 true；骨架屏 9 块占位切到 3 行真内容；balance 生效；跳转链接把焦点交给正文块；live region 播报「共 2 条」；1440 与 390 均无横向溢出、控制台无报错；收藏夹 live region 存在。
+- 视觉评审（`qwenwork_media_read`）：桌面 1440 整页、移动 390 整页、收藏夹页三张判无溢出、无重叠、无间距塌陷、层级清晰，灰块 / 红块 / 轨道 / 虚线框渲染正常；深色模式另截缓动、骨架屏、容器查询三块，据此查出上面两处颜色问题，复查后块形在两种主题下均可辨。
+- 扫光实测：`::after` 的 `animation-name: skeleton-sweep`、时长 `1.2s`、缓动 `ease`，300ms 内 transform 由 `matrix(1,0,0,1,41.95,0)` 走到 `matrix(1,0,0,1,183.82,0)`，确认在动 —— 静态截图证明不了这一点。
+- 遗留：
+  - 容器查询没有落到现有页面：文章行只在首页与列表页使用，两处都是整幅容器，视口断点与容器宽度一致，改成 `@container` 只增加风险没有收益；已在 `/ui-lab` 的「本站」一行如实写明。
+  - 滚动驱动动画没有替换现有实现：阅读进度条已是 JS 兜底加 CSS 接管，本次只在实验室里演示。
+  - `text-wrap: pretty`、跳转链接、`:focus-visible`、实时区域站内已有实现，本次只补了收藏夹这一处缺口。
+  - `/ui-lab` 未挂进主导航或页脚（会改动 batchA 的导航契约），目前靠 URL 直达。
+  - 深色模式下灰色辅助元素（轨道、虚线框、灰色小字）整体偏暗，属站点既有令牌的观感，未动令牌。
   - 本批未做 git 写操作。
+
+

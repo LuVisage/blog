@@ -31,17 +31,15 @@ export default function UsesPage() {
         counter="可在 package.json 核对"
       />
 
-      {groups.map((group, gi) => (
+      {groups.map((group) => (
         <section key={group.label}>
           <div className="shead" style={{ flexWrap: 'wrap' }}>
-            <span className="snum" aria-hidden="true">{pad(gi + 1)}</span>
             <h2 style={{ margin: 0 }}>{group.label}</h2>
             <span className="smeta">{pad(group.items.length)} 项</span>
           </div>
           <ul className="slash-page__list">
-            {group.items.map((item, i) => (
+            {group.items.map((item) => (
               <li key={item} className="flex items-baseline gap-4">
-                <span className="meta tabular-nums" aria-hidden="true">{pad(i + 1)}</span>
                 {item}
               </li>
             ))}
@@ -51,7 +49,6 @@ export default function UsesPage() {
 
       <section>
         <div className="shead" style={{ flexWrap: 'wrap' }}>
-          <span className="snum" aria-hidden="true">{pad(groups.length + 1)}</span>
           <h2 style={{ margin: 0 }}>说明</h2>
           <span className="smeta">跟着仓库走</span>
         </div>

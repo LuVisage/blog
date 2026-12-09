@@ -66,17 +66,10 @@ export function TickList({ eyebrow, items, checked, onToggle, doneNote }: TickLi
                       onClick: () => onToggle(i, items.length),
                     }
                   : {})}
-                className={`group w-full text-left grid grid-cols-[26px_minmax(0,1fr)_auto] items-start gap-3 py-4${
+                className={`group w-full text-left grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-4${
                   live ? ' pressable cursor-pointer' : ''
                 }`}
               >
-                <span
-                  className="meta tabular-nums pt-0.5 transition-colors"
-                  style={{ color: active ? 'var(--accent-text)' : 'var(--muted)' }}
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-
                 <span
                   className="body-sm transition-colors"
                   style={{

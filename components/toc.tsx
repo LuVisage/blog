@@ -51,7 +51,7 @@ export function TocList({ maxHeight, onNavigate }: TocListProps) {
       className={`relative flex-1 min-h-0 overflow-y-auto pr-1 ${SCROLLBAR_HIDDEN}`}
       style={maxHeight ? { maxHeight } : undefined}
     >
-      {headings.map(({ id, text, level }: TocItem, index) => {
+      {headings.map(({ id, text, level }: TocItem) => {
         const active = activeId === id
         return (
           <li key={id}>
@@ -72,9 +72,7 @@ export function TocList({ maxHeight, onNavigate }: TocListProps) {
                 transitionDuration: 'var(--duration-fast)',
               }}
             >
-              {/* 激活项由一条 2px 强调色短标滑动进入 */}
-              <span aria-hidden="true" className="indicator-bar indicator-bar--lead" />
-              <i aria-hidden="true" className="toc-num">{String(index + 1).padStart(2, '0')}</i>
+              {/* 激活项靠字色 + 字重区分，不再挂一条红色短标（§11.75）。 */}
               <span className="truncate">{text}</span>
             </a>
           </li>

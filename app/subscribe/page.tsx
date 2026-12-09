@@ -11,12 +11,10 @@ export const metadata: Metadata = {
 
 const READERS = ['Feedly', 'Inoreader', 'NetNewsWire', 'Readwise Reader', 'Follow']
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
 /**
  * /subscribe —— 把首页侧栏那张订阅卡片展开成完整说明页。
  * 纯静态站没有邮件后端，所以给的是三种可直接投喂阅读器的 feed 地址。
- * A 方向：编号栏头（shead）+ 规线清单，slash-page 只负责开本与正文排印。
+ * A 方向：栏头（shead）+ 规线清单，slash-page 只负责开本与正文排印。
  */
 export default function SubscribePage() {
   const feeds = [
@@ -37,7 +35,6 @@ export default function SubscribePage() {
 
       <section>
         <div className="shead" style={{ flexWrap: 'wrap' }}>
-          <span className="snum" aria-hidden="true">01</span>
           <h2 style={{ margin: 0 }}>三个订阅源</h2>
           <span className="smeta">全文输出</span>
         </div>
@@ -54,7 +51,6 @@ export default function SubscribePage() {
 
       <section>
         <div className="shead" style={{ flexWrap: 'wrap' }}>
-          <span className="snum" aria-hidden="true">02</span>
           <h2 style={{ margin: 0 }}>复制地址</h2>
           <span className="smeta">粘贴进阅读器</span>
         </div>
@@ -65,14 +61,12 @@ export default function SubscribePage() {
 
       <section>
         <div className="shead" style={{ flexWrap: 'wrap' }}>
-          <span className="snum" aria-hidden="true">03</span>
           <h2 style={{ margin: 0 }}>常见阅读器</h2>
           <span className="smeta">{READERS.length} 个</span>
         </div>
         <ul className="slash-page__list">
-          {READERS.map((reader, i) => (
+          {READERS.map((reader) => (
             <li key={reader} className="flex items-baseline gap-4">
-              <span className="meta tabular-nums" aria-hidden="true">{pad(i + 1)}</span>
               {reader}
             </li>
           ))}
@@ -81,7 +75,6 @@ export default function SubscribePage() {
 
       <section>
         <div className="shead" style={{ flexWrap: 'wrap' }}>
-          <span className="snum" aria-hidden="true">04</span>
           <h2 style={{ margin: 0 }}>没有邮件列表</h2>
           <span className="smeta">不收集地址</span>
         </div>

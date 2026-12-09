@@ -29,12 +29,12 @@ function StateTable({ state }: { state: GraphState }) {
   )
 }
 
-/** 左侧 2px 色标承担警示语义；正文颜色另选，见各调用点的对比度约束。 */
+/** 左侧 1px 色标承担警示语义；正文颜色另选，见各调用点的对比度约束。 */
 function Callout({ accent, children }: { accent: string; children: ReactNode }) {
   return (
     <div
       className="mt-4 p-4"
-      style={{ border: '1px solid var(--line-strong)', borderLeft: `2px solid ${accent}`, borderRadius: 'var(--radius-xs)' }}
+      style={{ border: '1px solid var(--line-strong)', borderLeft: `1px solid ${accent}`, borderRadius: 'var(--radius-xs)' }}
     >
       {children}
     </div>
@@ -254,15 +254,12 @@ export function GraphPlayer({ graph, checkpoint = false, label, hint }: { graph:
               className="p-3.5"
               style={{
                 border: `1px solid ${active ? 'var(--accent-line)' : 'var(--line)'}`,
-                borderLeft: `2px solid ${active ? 'var(--accent)' : 'var(--line-strong)'}`,
+                borderLeft: `1px solid ${active ? 'var(--accent)' : 'var(--line-strong)'}`,
                 borderRadius: 'var(--radius-xs)',
                 background: active ? 'var(--accent-soft)' : 'transparent',
               }}
             >
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                <span className="meta tabular-nums" style={{ color: 'var(--accent-text)' }}>
-                  {String(index + 1).padStart(2, '0')}
-                </span>
                 <span className="text-sm font-semibold" style={{ color: 'var(--ink)', fontFamily: 'var(--font-mono)' }}>
                   {step.node}
                 </span>

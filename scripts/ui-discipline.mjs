@@ -118,6 +118,19 @@ const EXCEPT = {
   // 按选择器点名、只放行 linear —— 同一个选择器上写 ease-in 照样拦。
   ease: {
     '.reading-progress__fill': ['linear'],
+    // /ui-lab 的缓动对照一节：这一节的存在意义就是把站内不许用的曲线摆出来看，
+    // 四条赛道各占一个选择器，只放行它自己那一条 —— 同一条赛道上换成别的曲线照样拦。
+    '.lab-ball--linear': ['linear'],
+    '.lab-ball--in': ['cubic-bezier(0.55, 0, 1, 0.45)'],
+    '.lab-ball--spring': ['cubic-bezier(0.34, 1.56, 0.64, 1)'],
+    // 与 .reading-progress__fill 同理：滚动时间轴就是滚动位置本身，进度必须与手指 1:1。
+    '.lab-scroll__fill': ['linear'],
+  },
+  // R8 按整行文本匹配，对 className 之外的普通字符串同样敏感：/ui-lab 的缓动对照一节
+  // 要把 “ease-in” 这个词本身显示出来，它不是 Tailwind 工具类。按「文件 + 词」点名而不是
+  // 行号 —— 行号会因上面多写一行注释而漂移，把放行悄悄落到隔壁规则上。
+  tw: {
+    'components/ui-lab/lab-demos.tsx': ['ease-in'],
   },
   hexSkipDirs: ['lib', 'content'],
 }
@@ -131,6 +144,26 @@ const seen = { dur: 0, ease: 0, prop: 0, ban: 0, hex: 0, kf: 0, tw: 0, anim: 0 }
 const mark = (rule, where, detail, fix) => bad.push({ rule, where, detail, fix })
 
 const timeParts = (v) => [...v.matchAll(/([0-9][0-9.]*)\s*(ms|s)\b/g)]
+// 顶层逗号才分隔 transition / animation 的多段。cubic-bezier(0.16, 1, 0.3, 1) 里的
+// 逗号是参数分隔：按裸逗号切分会把 0 / 1 / 0.3) 当成「可动画属性」报出来（§11.77 踩到的
+// 假警报），而假警报一旦被习惯，真警报就没人看了。
+const splitTop = (v) => {
+  const out = []
+  let depth = 0
+  let cur = ''
+  for (const ch of v) {
+    if (ch === '(') depth++
+    else if (ch === ')') depth = Math.max(0, depth - 1)
+    if (ch === ',' && depth === 0) {
+      out.push(cur)
+      cur = ''
+      continue
+    }
+    cur += ch
+  }
+  out.push(cur)
+  return out
+}
 const easeParts = (v) =>
   [...v.matchAll(/cubic-bezier\([^)]*\)|steps\([^)]*\)|var\(--ease[\w-]*\)|\bease-in-out\b|\bease-in\b|\bease-out\b|\bease\b|\blinear\b/g)].map((m) => m[0])
 const COLOR_RE = () => /#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)/g
@@ -266,7 +299,7 @@ for (const f of files) {
 
     // ── R3 可动画属性（transition 侧）────────────────────────────────────
     if (c.name === 'transition' || c.name === 'transition-property') {
-      for (const part of value.split(',')) {
+      for (const part of splitTop(value)) {
         const p = part.trim().split(/\s+/)[0]
         if (!p || p === 'inherit' || p === 'initial') continue
         seen.prop++
@@ -283,7 +316,7 @@ for (const f of files) {
 
     // ── R6 关键帧必须存在 ────────────────────────────────────────────────
     if (cssish && (c.name === 'animation' || c.name === 'animation-name')) {
-      for (const part of value.split(',')) {
+      for (const part of splitTop(value)) {
         const nm = part.trim().split(/\s+/)[0]
         if (!nm || nm === 'none' || nm === 'inherit' || nm.startsWith('var(')) continue
         seen.kf++
@@ -385,6 +418,11 @@ for (const f of files) {
         if (!cls.includes('-')) continue // 裸 transition / duration：走声明那几条规则
         seen.tw++
         if (reduce) continue
+        const twExcept = EXCEPT.tw[r] || []
+        if (twExcept.includes(cls)) {
+          usedExcept.add(`tw ${r} ${cls}`)
+          continue
+        }
         if (TW_PROP_BAD.has(cls))
           mark('R8 工具类', where, cls, 'all 会带动画布局属性，shadow 逐帧重绘：用 transition-colors / -transform / -opacity')
         else if (TW_EASE_BAD.has(cls))
@@ -444,6 +482,7 @@ const expectedExcept = [
   ...Object.keys(EXCEPT.gradient).map((s) => `gradient ${s}`),
   ...Object.entries(EXCEPT.keyframeProp).flatMap(([k, ps]) => ps.map((p) => `keyframeProp ${k} ${p}`)),
   ...Object.entries(EXCEPT.ease).flatMap(([s, es]) => es.map((e) => `ease ${s} ${e}`)),
+  ...Object.entries(EXCEPT.tw).flatMap(([f, cs]) => cs.map((c) => `tw ${f} ${c}`)),
 ]
 for (const k of expectedExcept) {
   if (!usedExcept.has(k)) selfcheck.push(`例外「${k}」一次都没命中 —— 点名对象已改名或删除，这条放行是死条文`)

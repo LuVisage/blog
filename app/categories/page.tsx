@@ -61,15 +61,13 @@ export default function CategoriesPage() {
             <div>
               <div>
                 <div className="shead" style={{ flexWrap: 'wrap' }}>
-                  <span className="snum" aria-hidden="true">01</span>
                   <h2>分类索引</h2>
                   <span className="smeta">{categories.length} 个</span>
                 </div>
                 <Ledger>
-                  {categories.map(({ category, count }, i) => (
+                  {categories.map(({ category, count }) => (
                     <LedgerRow
                       key={category}
-                      ordinal={i + 1}
                       href={`/categories/${category}`}
                       title={category}
                       desc={latestByCategory.get(category) && `最新一篇 · ${latestByCategory.get(category)}`}
@@ -92,7 +90,6 @@ export default function CategoriesPage() {
             <div>
               <section style={{ marginTop: 'var(--space-64)' }}>
                 <div className="shead" style={{ flexWrap: 'wrap' }}>
-                  <span className="snum" aria-hidden="true">02</span>
                   <h2>系列栏目</h2>
                   <span className="smeta">{series.length} 个 · <Link href="/series">全部 →</Link></span>
                 </div>
@@ -116,15 +113,13 @@ export default function CategoriesPage() {
           <div>
             <section style={{ marginTop: 'var(--space-64)' }}>
               <div className="shead" style={{ flexWrap: 'wrap' }}>
-                <span className="snum" aria-hidden="true">03</span>
                 <h2>成体系的学习路径</h2>
                 <span className="smeta">{courses.length} 门 · <Link href="/learn">进入 →</Link></span>
               </div>
               <Ledger>
-                {courses.map((course, i) => (
+                {courses.map((course) => (
                   <LedgerRow
                     key={course.id}
-                    ordinal={i + 1}
                     href={course.href}
                     title={course.name}
                     meta={`${course.stats.lessons} 篇 · ${course.stats.weeks} 周`}

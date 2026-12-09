@@ -42,15 +42,13 @@ export default function SeriesPage() {
             <div>
               <div>
                 <div className="shead" style={{ flexWrap: 'wrap' }}>
-                  <span className="snum" aria-hidden="true">01</span>
                   <h2>系列索引</h2>
                   <span className="smeta">{series.length} 个 · {total} 篇</span>
                 </div>
                 <Ledger>
-                  {series.map(({ series: name, count }, i) => (
+                  {series.map(({ series: name, count }) => (
                     <LedgerRow
                       key={name}
-                      ordinal={i + 1}
                       href={`/series/${name}`}
                       title={name}
                       label={startBySeries.get(name) ? `始于 ${startBySeries.get(name)}` : undefined}

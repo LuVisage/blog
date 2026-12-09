@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { IconChevronDown } from '@tabler/icons-react'
 import { TocList } from '@/components/toc'
-import { useTocIndex, useTocSpy } from '@/components/use-toc-spy'
+import { useTocSpy } from '@/components/use-toc-spy'
 
 /**
  * ChapterBar —— 窄屏（<xl）常驻的阅读定位条。
@@ -14,7 +14,6 @@ import { useTocIndex, useTocSpy } from '@/components/use-toc-spy'
  */
 export function ChapterBar() {
   const { headings, activeId, progress } = useTocSpy()
-  const { current, total } = useTocIndex()
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
@@ -37,12 +36,10 @@ export function ChapterBar() {
       className="chapter-bar xl:hidden"
       style={{ '--p': progress } as React.CSSProperties}
     >
-      <div className="flex items-center gap-3 py-2.5">
-        <span className="meta tabular-nums flex-shrink-0" style={{ color: 'var(--accent-text)' }}>
-          {String(Math.max(1, current)).padStart(2, '0')}/{String(total).padStart(2, '0')}
-        </span>
-
-        <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-3 py-2.5">
+          {/* 「我在第几节」由下面的章节标题承担，「还剩多少」由百分比承担：
+              不再另挂一枚红色 01/13 序号（§11.75）。 */}
+          <div className="min-w-0 flex-1">
           <span
             className="block truncate text-sm"
             style={{ color: 'var(--ink)', fontWeight: 600 }}

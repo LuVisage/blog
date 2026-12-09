@@ -13,10 +13,9 @@ export function RelatedPosts({ currentSlug }: { currentSlug: string }) {
       <div className="eyebrow mb-2">接着读</div>
       <h2 className="section-title mb-2">相关文章</h2>
       <Ledger>
-        {related.map((post, i) => (
+        {related.map((post) => (
           <LedgerRow
             key={post.slug}
-            ordinal={i + 1}
             href={`/posts/${post.slug}`}
             title={post.title}
             desc={post.description}

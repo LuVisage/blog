@@ -165,7 +165,7 @@ export function PostsCalendar({ posts }: Props) {
             // 「视口右沿 − left」，于是往左挪反而让它变宽，右沿永远贴着视口，留白夹不出来。
             width: 'max-content',
             maxWidth: 'min(320px, calc(100vw - 24px))',
-            borderTop: '2px solid var(--rule)',
+            borderTop: '1px solid var(--line)',
             ...(fit.below ? { top: tip.bottom + GAP } : { top: 'auto', bottom: tip.vh - tip.top + GAP }),
           }}
         >

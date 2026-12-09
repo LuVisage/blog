@@ -3,8 +3,8 @@ import type { PostMeta } from '@/lib/posts'
 import { EditorialList } from '@/components/editorial-list'
 import { EmptyState } from '@/components/ui/empty-state'
 
-// 列表页与首页共用同一套 arow 规则线行语汇（编号 / 日期 / 标题摘要 / 分类标签），
-// 直接委托 EditorialList，不再维护第二套行样式。空态仍是留白加规线，不是浮卡。
+// 列表页与首页共用同一套极简文章行（日期 / 标题摘要 / 分类标签），直接委托 EditorialList，
+// 不再维护第二套行样式。空态仍是留白加规线，不是浮卡。
 export function PostList({ posts, hideSeries = false }: { posts: PostMeta[]; hideSeries?: boolean }) {
   if (!posts.length) {
     return (

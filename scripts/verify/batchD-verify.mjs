@@ -44,12 +44,13 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
   const home = await page.evaluate(() => {
     const sec = document.querySelector('section[aria-labelledby="latest-title"]')
     return {
-      rows: sec?.querySelectorAll('.arow').length ?? -1,
-      smeta: sec?.querySelector('.smeta')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      rows: sec?.querySelectorAll('.h-row').length ?? -1,
+      more: sec?.querySelector('.h-more')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
     }
   })
-  ok('[P2-1] 首页 01 区块只放最新 3 篇（此前 6 篇 = /posts 全量）',
-    home.rows === 3 && /最新\s*3\s*篇/.test(home.smeta), JSON.stringify(home))
+  // §11.74 起首页区块头改用 .h-sec-head + .h-more（不再是 .smeta 的「最新 3 篇」文案）。
+  ok('[P2-1] 首页最新文章区块只放最新 3 篇（此前 6 篇 = /posts 全量）',
+    home.rows === 3 && /全部文章/.test(home.more), JSON.stringify(home))
   await ctx.close()
 }
 
@@ -167,7 +168,7 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
   }
 }
 
-// ── 6. P2-9 ledger-row 断词 + .a-ser overflow-wrap ───────────────────────
+// ── 6. P2-9 ledger-row 断词 + 行内系列链接 overflow-wrap ─────────────────
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
   const page = await ctx.newPage()
@@ -187,10 +188,14 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
   await page.goto(O + '/posts/', { waitUntil: 'load', timeout: 60000 })
   await page.waitForTimeout(400)
   const s = await page.evaluate(() => {
-    const ser = document.querySelector('.a-ser')
-    return { wrap: ser ? getComputedStyle(ser).overflowWrap : null, count: document.querySelectorAll('.a-ser').length }
+    const ser = document.querySelector('a.h-row-cat[href*="/series/"]')
+    return {
+      wrap: ser ? getComputedStyle(ser).overflowWrap : null,
+      count: document.querySelectorAll('a.h-row-cat[href*="/series/"]').length,
+    }
   })
-  ok('[P2-9] .a-ser 补 overflow-wrap: anywhere', s.count > 0 && s.wrap === 'anywhere', JSON.stringify(s))
+  // §11.75 起系列链接与分类同用 .h-row-cat，overflow-wrap 落在该类上。
+  ok('[P2-9] 行内系列链接补 overflow-wrap: anywhere', s.count > 0 && s.wrap === 'anywhere', JSON.stringify(s))
   await ctx.close()
 }
 
@@ -227,14 +232,22 @@ const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbo
     const els = [...document.querySelectorAll('div.eyebrow')].filter((e) => getComputedStyle(e).position === 'sticky')
     const first = els[0]
     if (!first) return null
+    const root = getComputedStyle(document.documentElement)
+    const navH = parseFloat(root.getPropertyValue('--nav-h'))
+    const navRule = parseFloat(root.getPropertyValue('--nav-rule'))
     return {
       count: els.length,
       top: getComputedStyle(first).top,
       cols: getComputedStyle(first.parentElement).gridTemplateColumns,
+      navH,
+      navRule,
+      // 期望值从令牌推出来，不写死：§11.74 把 --nav-rule 从 3px 收到 1px，
+      // 写死 90px 的旧断言会在那次改动后假红。
+      wantTop: `${navH + navRule + 23}px`,
     }
   })
-  ok('[P2-11] 月份列 92px（--archive-month-col）+ 吸顶 top = 90px（--nav-h 64 + --nav-rule 3 + 23）',
-    m?.count > 0 && m.top === '90px' && m.cols?.startsWith('92px'), JSON.stringify(m))
+  ok('[P2-11] 月份列 92px（--archive-month-col）+ 吸顶 top = --nav-h + --nav-rule + 23',
+    m?.count > 0 && m.top === m.wantTop && m.cols?.startsWith('92px'), JSON.stringify(m))
   await ctx.close()
 }
 

@@ -198,7 +198,7 @@ export default async function PostPage({ params }: { params: PageParams }) {
               {prev ? (
                 <Link
                   href={`/posts/${prev.slug}`}
-                  className="post-nav__item group flex flex-col gap-2 py-5 sm:pr-8 sm:border-r border-t border-t-[color:var(--line-strong)] border-b border-b-[color:var(--line)] sm:border-r-[color:var(--line)]"
+                  className="post-nav__item group flex flex-col gap-2 py-5 sm:pr-8 sm:border-r border-t border-t-[color:var(--line)] border-b border-b-[color:var(--line)] sm:border-r-[color:var(--line)]"
                 >
                   <span className="caption flex items-center gap-1.5">
                     <IconChevronLeft size={13} strokeWidth={2} /> 上一篇
@@ -211,7 +211,7 @@ export default async function PostPage({ params }: { params: PageParams }) {
               )}
               <Link
                 href={next ? `/posts/${next.slug}` : '/posts'}
-                className="post-nav__item group flex flex-col items-end gap-2 py-5 text-right sm:pl-8 border-t border-t-[color:var(--line-strong)] border-b border-b-[color:var(--line)]"
+                className="post-nav__item group flex flex-col items-end gap-2 py-5 text-right sm:pl-8 border-t border-t-[color:var(--line)] border-b border-b-[color:var(--line)]"
               >
                 <span className="caption flex items-center gap-1.5">
                   {next ? '下一篇' : '返回列表'} <IconChevronRight size={13} strokeWidth={2} />

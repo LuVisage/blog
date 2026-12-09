@@ -20,10 +20,11 @@ export function PageMasthead({ eyebrow, title, lead, counter, actions, breadcrum
       {breadcrumb && <Breadcrumb items={breadcrumb} />}
       <div
         className="flex items-center justify-between gap-4 py-2.5"
-        style={{ borderTop: '2px solid var(--ink)', borderBottom: '1px solid var(--line)' }}
+        style={{ borderBottom: '1px solid var(--line)' }}
       >
         <span className="eyebrow">{eyebrow}</span>
-        {counter && <span className="eyebrow eyebrow-accent">{counter}</span>}
+        {/* 计数走 muted 而不是强调红：红留给链接与交互，页头不放红色文字块（§11.75）。 */}
+        {counter && <span className="eyebrow">{counter}</span>}
       </div>
 
       <div className="pt-8 sm:pt-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">

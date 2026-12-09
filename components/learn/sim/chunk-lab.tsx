@@ -147,9 +147,6 @@ export function ChunkLab() {
           return (
             <li key={i} className="surface p-3.5" style={{ borderRadius: 'var(--radius-xs)' }}>
               <div className="flex items-baseline gap-2 mb-1.5">
-                <span className="meta tabular-nums" style={{ color: 'var(--accent-text)' }}>
-                  {String(i + 1).padStart(2, '0')}
-                </span>
                 <span className="eyebrow">{[...chunk].length} 字</span>
                 {shared && (
                   <span className="eyebrow ml-auto" style={{ color: 'var(--muted)' }}>
@@ -209,7 +206,7 @@ export function ChunkLab() {
       {broken.length > 0 && (
         <div
           className="mt-5 p-4"
-          style={{ border: '1px solid var(--line-strong)', borderLeft: '2px solid var(--color-warning)', borderRadius: 'var(--radius-xs)' }}
+          style={{ border: '1px solid var(--line-strong)', borderLeft: '1px solid var(--color-warning)', borderRadius: 'var(--radius-xs)' }}
         >
           {/* 警示由 2px 橙标承担；标题文字留在 indigo —— --color-warning 对白底只有 3.9:1，
               10px eyebrow 够不到 AA，不能当正文色用。 */}

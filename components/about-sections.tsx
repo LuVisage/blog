@@ -29,13 +29,11 @@ export function ProjectsSection() {
       </h2>
       {PROJECTS.length > 0 ? (
         <Ledger>
-          {PROJECTS.map((project, i) => (
+          {PROJECTS.map((project) => (
             <article
               key={project.url}
-              className="pressable row-line group relative grid grid-cols-[36px_minmax(0,1fr)_auto] gap-x-4 sm:gap-x-6 gap-y-3 items-start py-6 rule"
+              className="pressable row-line group relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 sm:gap-x-6 gap-y-3 items-start py-6 rule"
             >
-              <span className="issue-badge tabular-nums mt-1">{String(i + 1).padStart(2, '0')}</span>
-
               <div className="min-w-0">
                 <h3 className="heading-3 truncate transition-colors group-hover:text-[var(--accent-text)]">
                   <a
@@ -105,10 +103,9 @@ export function FriendsSection() {
       {FRIENDS.length > 0 && (
         <div className="mb-12">
           <Ledger>
-            {FRIENDS.map((friend, i) => (
+            {FRIENDS.map((friend) => (
               <LedgerRow
                 key={friend.url}
-                ordinal={i + 1}
                 href={friend.url}
                 external
                 title={friend.name}

@@ -160,7 +160,7 @@ export function Header() {
             e.preventDefault()
             links[(i + (e.shiftKey ? -1 : 1) + links.length) % links.length].focus()
           }}
-          style={{ background: 'var(--canvas)', borderBottom: '2px solid var(--rule)' }}
+            style={{ background: 'var(--canvas)', borderBottom: '1px solid var(--line)' }}
         >
           {NAV_LINKS.map((link) => (
             <Link

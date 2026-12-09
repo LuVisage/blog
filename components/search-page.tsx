@@ -336,7 +336,7 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
             <div className="mt-12">
               <div
                 className="flex items-baseline justify-between gap-4 pb-4"
-                style={{ borderTop: '2px solid var(--rule)', paddingTop: 'var(--space-12)' }}
+                style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--space-12)' }}
               >
                 <span className="eyebrow">最近发布</span>
                 <Link href="/posts" className="meta tint-body transition-colors hover:text-[var(--accent-text)]">
@@ -344,15 +344,12 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
                 </Link>
               </div>
               <ul>
-                {recent.map((r, i) => (
+                {recent.map((r) => (
                   <li
                     key={r.href}
                     className="flex items-baseline gap-6 py-4"
                     style={{ borderTop: '1px solid var(--line)' }}
                   >
-                    <span className="meta tabular-nums shrink-0 hidden sm:inline" style={{ color: 'var(--faint)' }}>
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
                     <span className="meta tabular-nums shrink-0">{r.date}</span>
                     <Link
                       href={r.href}
@@ -433,15 +430,12 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
           </div>
 
           <div>
-            {displayed.map((result, i) => (
+            {displayed.map((result) => (
               <Link
                 key={result.url}
                 href={routePath(result.url)}
-                className="pressable group grid grid-cols-[36px_minmax(0,1fr)_auto] items-baseline gap-4 sm:gap-6 py-5 rule"
+                className="pressable group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 sm:gap-6 py-5 rule"
               >
-                <span className="meta tabular-nums transition-colors group-hover:text-[var(--accent-text)]">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
                 <span className="min-w-0 break-words">
                   <span
                     className="block font-serif font-bold row-title transition-colors group-hover:text-[var(--accent-text)] tint-ink"

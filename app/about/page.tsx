@@ -62,7 +62,6 @@ export default function AboutPage() {
           <div>
             <section className="mb-16">
               <div className="shead" style={{ flexWrap: 'wrap' }}>
-                <span className="snum" aria-hidden="true">01</span>
                 <h2>关注方向</h2>
                 <span className="smeta">{ABOUT.focusAreas.length} 个方向</span>
               </div>
@@ -84,7 +83,6 @@ export default function AboutPage() {
           <div>
             <section className="mb-16">
               <div className="shead" style={{ flexWrap: 'wrap' }}>
-                <span className="snum" aria-hidden="true">02</span>
                 <h2>技术栈</h2>
                 <span className="smeta">{ABOUT.skills.length} 项</span>
               </div>
@@ -113,7 +111,6 @@ export default function AboutPage() {
           <div className="mb-16">
             <section>
               <div className="shead" style={{ flexWrap: 'wrap' }}>
-                <span className="snum" aria-hidden="true">03</span>
                 <h2>时间线</h2>
                 <span className="smeta">{ABOUT.timeline.length} 个节点</span>
               </div>

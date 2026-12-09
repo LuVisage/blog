@@ -14,7 +14,7 @@ export default function Error({
     <div>
       <div
         className="flex items-center justify-between gap-4 py-2.5"
-        style={{ borderTop: '2px solid var(--ink)', borderBottom: '1px solid var(--line)' }}
+        style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}
       >
         <span className="eyebrow">错误 500 — Server Error</span>
         <span className="eyebrow" style={{ color: 'var(--danger)' }}>渲染失败</span>

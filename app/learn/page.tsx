@@ -71,7 +71,7 @@ export default function LearnPage() {
 
       <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
         <div className="min-w-0">
-          <section className="mb-14" style={{ borderTop: '2px solid var(--rule)', paddingTop: 'var(--space-20)' }}>
+          <section className="mb-14" style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--space-20)' }}>
             <h2 className="section-title mb-3">推荐学习路径</h2>
             <p className="body-sm max-w-3xl">
               想走「AI 应用工程师」这条路，按下面的顺序推进，知识点是一条线接一条线的：
@@ -92,23 +92,20 @@ export default function LearnPage() {
           </section>
 
           <div className="space-y-16">
-            {courses.map((course, index) => (
+            {courses.map((course) => (
               <section
                 key={course.course}
                 id={`course-${course.course}`}
                 style={{ scrollMarginTop: '5rem' }}
               >
-            <div className="grid grid-cols-1 md:grid-cols-[92px_minmax(0,1fr)] gap-x-10 gap-y-2 items-end mb-2">
-              <span className="eyebrow eyebrow-accent">Course {String(index + 1).padStart(2, '0')}</span>
-              <div>
-                <h2 className="section-title">
-                  <Link href={COURSES[course.course].path} className="hover:text-[var(--accent-text)] transition-colors">
-                    {course.name}
-                  </Link>
-                  <span className="meta ml-2">{course.stats.lessons} 课</span>
-                </h2>
-                <p className="body-sm mt-2 max-w-2xl">{course.tagline}</p>
-              </div>
+            <div className="mb-2">
+              <h2 className="section-title">
+                <Link href={COURSES[course.course].path} className="hover:text-[var(--accent-text)] transition-colors">
+                  {course.name}
+                </Link>
+                <span className="meta ml-2">{course.stats.lessons} 课</span>
+              </h2>
+              <p className="body-sm mt-2 max-w-2xl">{course.tagline}</p>
             </div>
 
             <Ledger>
@@ -178,15 +175,12 @@ export default function LearnPage() {
         <aside className="index-rail lg:sticky lg:top-28">
           <span className="eyebrow mb-3 block">课程跳转</span>
           <nav aria-label="课程跳转">
-            {courses.map((course, index) => (
+            {courses.map((course) => (
               <a
                 key={course.course}
                 href={`#course-${course.course}`}
                 className="row-line pressable group flex items-baseline gap-3 py-2 text-sm rule"
               >
-                <span className="meta tabular-nums flex-shrink-0" style={{ color: 'var(--muted)' }}>
-                  {String(index + 1).padStart(2, '0')}
-                </span>
                 <span className="min-w-0 flex-1 truncate transition-colors group-hover:text-[var(--accent-text)]">
                   {course.name}
                 </span>

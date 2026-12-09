@@ -231,7 +231,7 @@ export function AlgoLab({ algo }: { algo: string }) {
       {step && (
         <div
           className="mt-4 px-4 py-3.5"
-          style={{ border: '1px solid var(--line-strong)', borderLeft: '2px solid var(--accent)', borderRadius: 'var(--radius-xs)' }}
+          style={{ border: '1px solid var(--line-strong)', borderLeft: '1px solid var(--accent)', borderRadius: 'var(--radius-xs)' }}
         >
           <p className="body-sm" style={{ color: 'var(--ink)' }}>
             {step.text}
@@ -261,9 +261,6 @@ export function AlgoLab({ algo }: { algo: string }) {
             const number = Math.max(0, shown - 4) + i + 1
             return (
               <li key={number} className="flex gap-2.5">
-                <span className="meta tabular-nums flex-shrink-0" style={{ color: 'var(--faint)' }}>
-                  {String(number).padStart(2, '0')}
-                </span>
                 <span className="caption">{past.text}</span>
               </li>
             )

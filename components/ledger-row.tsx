@@ -5,37 +5,27 @@ import { IconArrowUpRight, IconExternalLink } from '@tabler/icons-react'
 interface LedgerRowProps {
   href: string
   external?: boolean
-  ordinal?: number
   title: string
   /** 标题上方的小字行。 */
   label?: string
   desc?: string
-  /** 右对齐 mono 数字，如文章数。 */
+  /** 右对齐数字，如文章数。 */
   meta?: string
   note?: string
-  /** 左槽：头像或图标；缺省落序号。 */
+  /** 左槽：头像或图标。缺省则整行不留左槽（§11.75 起行首不再有序号）。 */
   lead?: ReactNode
   /** 0–1：右侧计数比例尺，把同一清单里的数量差读成一条线。 */
   ratio?: number
 }
 
-const ROW_CLS =
-  'pressable row-line group grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 sm:gap-6 py-5 rule'
+const ROW_CLS = (hasLead: boolean) =>
+  `pressable row-line group grid ${hasLead ? 'grid-cols-[36px_minmax(0,1fr)_auto]' : 'grid-cols-[minmax(0,1fr)_auto]'} items-center gap-3 sm:gap-6 py-5 rule`
 
 /** 索引里的一条规线行——分类 / 系列 / 友链 / 项目共用。 */
-export function LedgerRow({ href, external, ordinal, title, label, desc, meta, note, lead, ratio }: LedgerRowProps) {
+export function LedgerRow({ href, external, title, label, desc, meta, note, lead, ratio }: LedgerRowProps) {
   const body = (
     <>
-      <span className="flex-shrink-0 w-9 self-center">
-        {lead ?? (ordinal !== undefined && (
-          <span
-            className="tint-faint tabular-nums transition-colors group-hover:text-[var(--accent-text)]"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: 15, fontWeight: 700, letterSpacing: '0.08em' }}
-          >
-            {String(ordinal).padStart(2, '0')}
-          </span>
-        ))}
-      </span>
+      {lead && <span className="flex-shrink-0 w-9 self-center">{lead}</span>}
 
       <span className="min-w-0 block">
         {label && <span className="eyebrow block mb-1.5 row-title">{label}</span>}
@@ -51,7 +41,8 @@ export function LedgerRow({ href, external, ordinal, title, label, desc, meta, n
         {ratio !== undefined && (
           <span className="hidden sm:block w-24" aria-hidden="true">
             <span className="read-rule">
-              <span className="read-rule__fill" style={{ '--p': ratio } as CSSProperties} />
+              {/* 计数比例尺用墨色：红留给交互与阅读进度，条目行里不铺红（§11.75）。 */}
+              <span className="read-rule__fill read-rule__fill--ink" style={{ '--p': ratio } as CSSProperties} />
             </span>
           </span>
         )}
@@ -72,13 +63,13 @@ export function LedgerRow({ href, external, ordinal, title, label, desc, meta, n
 
   if (external) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={ROW_CLS}>
+      <a href={href} target="_blank" rel="noopener noreferrer" className={ROW_CLS(!!lead)}>
         {body}
       </a>
     )
   }
   return (
-    <Link href={href} className={ROW_CLS}>
+    <Link href={href} className={ROW_CLS(!!lead)}>
       {body}
     </Link>
   )

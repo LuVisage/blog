@@ -68,7 +68,7 @@ export default function HomePage() {
           <h2 id="latest-title">最新文章</h2>
           <Link href="/posts" className="h-more no-underline">全部文章</Link>
         </div>
-        <EditorialList posts={latestPosts} variant="home" />
+        <EditorialList posts={latestPosts} hideSeries />
       </section>
 
       {/* 交互教程：五门课等权，不再把 backend 整门摊开 */}

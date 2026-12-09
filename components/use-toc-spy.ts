@@ -141,13 +141,6 @@ export function useTocSpy(): TocSnapshot {
   return useSyncExternalStore(subscribe, () => snapshot, () => EMPTY)
 }
 
-/** 当前章节序号（从 1 起）；无目录时为 0。 */
-export function useTocIndex(): { current: number; total: number } {
-  const { headings, activeId } = useTocSpy()
-  const index = activeId ? headings.findIndex((h) => h.id === activeId) : -1
-  return { current: index + 1, total: headings.length }
-}
-
 export function useTocJump() {
   return useCallback((id: string) => {
     const el = document.getElementById(id)

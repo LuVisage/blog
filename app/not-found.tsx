@@ -7,7 +7,7 @@ export default function NotFound() {
     <div>
       <div
         className="flex items-center justify-between gap-4 py-2.5"
-        style={{ borderTop: '2px solid var(--ink)', borderBottom: '1px solid var(--line)' }}
+        style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}
       >
         <span className="eyebrow">错误 404 — Not Found</span>
         <span className="eyebrow eyebrow-accent">此路不通</span>
@@ -47,15 +47,12 @@ export default function NotFound() {
 
         <nav aria-label="站点栏目">
           <div className="eyebrow mb-4">栏目</div>
-          {NAV_LINKS.map((link, i) => (
+          {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className="group flex items-baseline gap-4 py-3.5 rule"
             >
-              <span className="meta tabular-nums transition-colors group-hover:text-[var(--accent-text)]">
-                {String(i + 1).padStart(2, '0')}
-              </span>
               <span
                 className="font-serif font-bold transition-colors group-hover:text-[var(--accent-text)] tint-ink"
                 style={{ fontSize: 18 }}

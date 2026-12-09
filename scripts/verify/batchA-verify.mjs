@@ -175,8 +175,8 @@ for (const [w, h, mobile] of [[1024, 768, false], [390, 844, true], [1440, 900, 
     await page.goto(O + route, { waitUntil: 'load', timeout: 60000 })
     await page.waitForTimeout(600)
     const r = await page.evaluate(() => {
-      const links = [...document.querySelectorAll('.a-tax a.a-cat')]
-      const spans = [...document.querySelectorAll('.a-tax span.a-cat')]
+      const links = [...document.querySelectorAll('.h-row-tax a.h-row-cat[href*="/categories/"]')]
+      const spans = [...document.querySelectorAll('.h-row-tax span.h-row-cat')]
       return {
         links: links.map((a) => ({ text: a.textContent.trim(), href: a.getAttribute('href'), color: getComputedStyle(a).color })),
         spans: spans.map((s) => ({ text: s.textContent.trim(), color: getComputedStyle(s).color, weight: getComputedStyle(s).fontWeight })),
@@ -184,8 +184,9 @@ for (const [w, h, mobile] of [[1024, 768, false], [390, 844, true], [1440, 900, 
     })
     ok(`[${route}] 分类维度可点且已编码`, r.links.length > 0 && r.links.every((l) => l.href.includes('/categories/') && !/\s/.test(l.href)), JSON.stringify(r.links[0]))
     if (route === '/posts/page/2/') {
-      ok(`[${route}] 无分类时渲染弱化的「未归类」且不可点`,
-        r.spans.length > 0 && r.spans.every((s) => s.text === '未归类' && s.color !== (r.links[0]?.color ?? '')),
+      // §11.75 起分类与「未归类」同为 muted（极简行不再用墨色粗体区分），区分点只剩「不可点」。
+      ok(`[${route}] 无分类时渲染「未归类」且不可点（span 而非 a）`,
+        r.spans.length > 0 && r.spans.every((s) => s.text === '未归类'),
         JSON.stringify(r.spans[0]))
     }
   }
