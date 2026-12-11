@@ -656,6 +656,9 @@ html, body { overflow-x: clip; }
 
 .prose h2 {
   font-size: 27px;
+  /* 正文 H2 由 900 降到 600：全站最大的标题（.ptitle 62px）是 400，正文小节标题
+     反而是最重的 Black，视觉重心倒置（§11.80）。H3 同步 700 -> 500。 */
+  font-weight: 600;
   line-height: 1.4;
   margin-top: var(--space-48);
   margin-bottom: var(--space-16);
@@ -667,7 +670,7 @@ html, body { overflow-x: clip; }
 
 .prose h3 {
   font-size: var(--text-h3);
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.4;
   margin-top: var(--space-40);
   margin-bottom: var(--space-12);

@@ -3309,3 +3309,25 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
   - 本批未做 git 写操作。
 
+## 11.80 正文标题字重归一：H2 900 → 600、H3 700 → 500（批次 95）
+
+- 任务书：「先只做第 1 条：把正文 H2/H3 的字重从 900/700 降到 600/500，标题保持 400，改完照旧跑 check、build 和 7 个探针」。范围严格限定在 `.prose h2` / `.prose h3`，`.prose h1`（900）与 `.prose h4`（700）、`.ptitle`（400）、`.psub-h`（700）均未动。
+- 动因（上一轮审美评审的实测结论）：全站最大的标题 `.ptitle` 是 62px / 400，而正文小节标题 `.prose h2` 是 27px / 900，CDP `CSS.getPlatformFontsForNode` 实测中文走 `Noto-Serif-SC-Black` —— 最大标题最细、最小标题最粗，视觉重心倒置。
+- 改动（`app/globals.css`）：
+  - `.prose h2` 新增 `font-weight: 600`（原先继承 `.prose h1–h4` 共享规则的 900），并加注释写明原因与批次。
+  - `.prose h3` 的 `font-weight` 由 700 改 500。
+- 实测（CDP 平台字体，1440 亮色）：
+  - `.ptitle` 62px / 400 -> `Noto-Serif-SC`（不变）。
+  - `.prose h2` 27px / 600 -> `Noto-Serif-SC-SemiBold`（改前为 `Noto-Serif-SC-Black`）。
+  - `.prose h3` 22px / 500 -> `Noto-Serif-SC-Medium`（改前为 700）。
+  - `.prose p` 18px / 400 不变。
+  - 课时页同样生效：`/learn/devtool/day-46/` 的 `.prose h2` 实测 27px / 600。
+- 布局无位移：H2 盒高 42px、H3 盒高 31px 与改前一致（`line-height` 为无单位倍数，行盒高度不随字重变化），探针测量的几何全部不变。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 122 / 属性 163 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0。全仓唯一字重断言是 `zm-interact` 的 `.psub-h` 22px/700，不在本次范围，未改。
+- 代价（如实记录）：H2 与 H3 的字重差由 900/700 收窄到 600/500，视觉评审据此判断两者层级区分变弱。字号差（27px / 22px）与 `text-wrap: balance` 仍在，但这是本次取舍的真实成本，未自行加码补偿。
+- 遗留：
+  - `.prose h1`（900）与 `.prose h4`（700）未纳入本批，按任务书只动 H2/H3。
+  - 审美评审另外三条（红色几乎不用、hero 字号小于文章标题、44px 规则漏了页头控件与文字链）本批未动。
+  - 本批未做 git 写操作。
+
