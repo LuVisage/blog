@@ -3264,4 +3264,32 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 深色模式下灰色辅助元素（轨道、虚线框、灰色小字）整体偏暗，属站点既有令牌的观感，未动令牌。
   - 本批未做 git 写操作。
 
+## 11.78 首页去标语 + 按调研结论做一轮首屏与触屏优化（批次 93）
+
+- 作者原话（任务书）：「参考网上的现代设计理念和github上的设计理念帮我优化网站」，随后补一句「问题不大，我们再来！首页的这些字也不要了，同时完成上面的任务」。
+- 澄清与取舍：上一轮问的四个问题（范围 / 视觉方向 / GitHub 参考对象 / 节奏）被「问题不大」带过，按默认执行 —— 保持现有极简方向、全站视角、三类参考都看、逐批推进。消息里的「问题不大，我们再来！」按首页 hero 大标题（`app/page.tsx` 的 `.h-h1`）理解并删除；这是本轮唯一一处删除，若理解有偏差改回只需一行。
+- 调研（web 搜索三路，逐条回站内核对）：
+  - GitHub Primer：功能性优先、一致性、内置无障碍（WCAG 2.1 AA）、开发者友好；8px 基准间距；语义令牌。
+  - 2026 极简与沉浸合流：极简压缩的是视觉噪音 / 文案篇幅 / 操作步骤；「别把极简做成简陋」的三个翻车现场是信息层级丢失、加载体验被牺牲、动效缺失；首屏必须完成认知闭合；触屏目标 ≥44px。
+  - shadcn/ui 与 better-design 的 31 套设计系统：语义令牌 + 组件所有权。
+  - 核对结论：令牌、8px 间距、无障碍（跳转链接 / focus-visible / live region / reduced-motion）、骨架屏本站都已具备，本轮真正能动的只有首屏与触屏两处。
+- 改动：
+  - 首页 hero 删掉两行标语（含句末红叹号 `.h-dot`），`ABOUT.bio` 升格为 `<h1 class="h-statement">`，`aria-label` 由「作者与主张」改「站点简介」，页头注释同步。
+  - CSS：删 `.h-h1` / `.h-h1 .ln` / `.h-h1 .ln > span` / `.h-h1 .ln:nth-child(2) > span` / `.h-dot` / `.h-lead` 与 560px 断点里的 `.h-h1` 覆盖；新增 `.h-statement`（`clamp(28px, 3.6vw, 44px)`、宋体 400、`text-wrap: balance`、`riseIn` 入场）；reduce 段选择器由 `.h-h1 .ln > span` 改 `.h-statement`。
+  - `.h-cta` 上边距 32 → 24（视觉评审指出标题与入口之间脱节）。
+  - 新增第 27 节 `@media (pointer: coarse)`：`.h-btn` / `.btn-primary` / `.btn-secondary` / `.btn-ghost` / `.lab-chip` / `.bookmarks-row__remove` 抬到 44px，`.bookmarks-row__remove` 同时抬宽度。桌面细指针不命中，测量值与探针契约完全不变。
+  - `scripts/verify/batchF-shots.mjs` 的 `.h-h1` 改 `.h-statement`（只影响日志指标，该脚本无断言）。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 122 / 属性 163 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0。
+- 首屏指标变化（`batchF-shots` 实测）：`heroBottom` 700 → 500，`rowTops` [847, 979, 1111] → [647, 779, 911]，`rowsInFirstScreen` 1 → 2 —— 标语撤掉后首屏多露出一行文章。
+- 触屏专项（390 + `hasTouch`，临时脚本）：`pointer: coarse` 命中，`.h-btn` 104×44、`.btn-primary` 121×44、`.btn-ghost` 174×44、`.btn-secondary` 358×44、`.lab-chip` 84×44、`.bookmarks-row__remove` 44×44；六条路由均无横向溢出、无控制台报错。桌面 1440 对照：`pointer: coarse` 不命中，`.h-btn` 104×36、`.lab-chip` 84×34、`.btn-secondary` 121×40，与改动前一致。
+- 视觉评审（`qwenwork_media_read`）：桌面 1440 亮 / 深、移动 390 亮、触屏 390 首页与关于页五张，均判无溢出、无重叠、无错位；hero 成立，标题桌面单行、移动两行且断行自然，深色对比足够。
+- 一处自我更正：触屏验证时曾判断「代码块复制按钮在触屏上看不见」，核对后证伪 —— `app/globals.css` 早就有 `@media (hover: none) { .code-copy { opacity: 1 } }`。同一次核对还查出 `.apple-copy-btn` 在 TSX 里没有任何渲染点（与 `.crop-marks` 同类的存量死 CSS），因此触控规则里没有引用它。
+- 遗留：
+  - `.share-tool`（30px）与 `.code-copy`（34px）未抬到 44px：两者都已过 WCAG 2.2 AA 的 24px 底线，抬到 44px 会压住分享行与代码块首行。
+  - `.apple-copy-btn` 仍是存量死 CSS，本轮未删。
+  - 调研提到的滚动叙事、3D、玻璃拟态等手法未引入：与既定极简方向冲突，且会改动探针测量的几何。
+  - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
+  - 本批未做 git 写操作。
+
 

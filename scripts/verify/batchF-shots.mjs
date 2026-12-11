@@ -54,7 +54,7 @@ for (const scheme of ['light', 'dark']) {
   const m = await page.evaluate(() => {
     const rows = [...document.querySelectorAll('.h-row')].map((r) => Math.round(r.getBoundingClientRect().top))
     const hero = document.querySelector('.h-hero')
-    const h1 = document.querySelector('.h-h1')
+    const h1 = document.querySelector('.h-statement')
     return {
       heroBottom: hero ? Math.round(hero.getBoundingClientRect().bottom) : null,
       h1Top: h1 ? Math.round(h1.getBoundingClientRect().top) : null,

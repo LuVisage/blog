@@ -12,7 +12,8 @@ import { ObfuscatedEmailIcon } from '@/components/obfuscated-email'
  *
  * 与旧版「巨字工程出版」的差别：去掉照片背景、右侧 LATEST 样张卡、01–04 编号、
  * 3px 双横线栏头、DAY / WEEK 等宽编号纹理与逐行红勾；改用留白 + 单条发丝线分层。
- * hero 只留作者原话作标题（这句是作者自己的话，不删）+ 一句自述 + 两个入口。
+ * §11.78 起 hero 不再放标语：标题就是一句自述，由它回答「这个站是做什么的」——
+ * 首屏必须在一眼之内完成认知闭合，标语做不到这一点。
  * 所有计数、日期、课程进度仍从 content/ 与 lib/ 现算，不编造。
  */
 
@@ -46,14 +47,10 @@ export default function HomePage() {
 
   return (
     <div>
-      {/* hero：作者原话作标题，无照片、无侧栏 */}
-      <section className="h-hero" aria-label="作者与主张">
+      {/* hero：一句自述作标题，无照片、无侧栏、无标语 */}
+      <section className="h-hero" aria-label="站点简介">
         <p className="h-eyebrow">{SITE.title}</p>
-        <h1 className="h-h1">
-          <span className="ln"><span>问题不大，</span></span>
-          <span className="ln"><span>我们再来<i className="h-dot">！</i></span></span>
-        </h1>
-        <p className="h-lead">{ABOUT.bio}</p>
+        <h1 className="h-statement">{ABOUT.bio}</h1>
         <div className="h-cta">
           <Link href="/learn" className="h-btn h-btn-solid no-underline">开始第一课</Link>
           <Link href="/posts" className="h-link no-underline">

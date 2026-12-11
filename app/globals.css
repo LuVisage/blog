@@ -1796,32 +1796,23 @@ figure[data-rehype-pretty-code-figure]:hover {
   letter-spacing: 0.02em;
   color: var(--muted);
 }
-.h-h1 {
+/* §11.78：标语撤掉之后，标题就是一句自述 —— 首屏必须能回答「这是什么」，
+   这句自述比任何标语都更早完成认知闭合。
+   400 而不是 700：Windows 上宋体没有真粗体，700 是浏览器合成伪粗（笔画糊成一片，
+   大字号下尤其显廉价）。极简方向要的是书宋的骨架，不是报头的重量。 */
+.h-statement {
   margin-top: var(--space-24);
+  max-width: 20em;
   font-family: var(--font-title);
-  font-size: clamp(40px, 6.2vw, 76px);
-  /* 400 而不是 700：Windows 上宋体没有真粗体，700 是浏览器合成伪粗（笔画糊成一片，
-     大字号下尤其显廉价）。极简方向要的是书宋的骨架，不是报头的重量。 */
+  font-size: clamp(28px, 3.6vw, 44px);
   font-weight: 400;
-  line-height: 1.16;
-  letter-spacing: var(--tracking-display);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-heading);
   color: var(--ink);
-}
-.h-h1 .ln { display: block; overflow: hidden; }
-.h-h1 .ln > span {
-  display: inline-block;
+  text-wrap: balance;
   animation: riseIn 800ms var(--ease-out) both;
 }
-.h-h1 .ln:nth-child(2) > span { animation-delay: 0.2s; }
-.h-dot { font-style: normal; color: var(--accent-text); }
-.h-lead {
-  margin-top: var(--space-40);
-  max-width: 32em;
-  font-size: 20px;
-  line-height: 1.65;
-  color: var(--body);
-}
-.h-cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-16); margin-top: var(--space-32); }
+.h-cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-16); margin-top: var(--space-24); }
 .h-btn {
   display: inline-flex;
   align-items: center;
@@ -2252,7 +2243,6 @@ a.h-row-cat:hover { color: var(--accent-text); }
 @media (max-width: 560px) {
   .wordmark { font-size: 18px; }
   .h-hero { padding: var(--space-40) 0 var(--space-64); }
-  .h-h1 { font-size: clamp(36px, 11vw, 56px); }
   .wm-sub { display: none; }
   .shead { flex-wrap: wrap; gap: var(--space-8); }
   .smeta { margin-left: 0; text-align: left; flex-basis: 100%; }
@@ -2277,7 +2267,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
   .chapter-panel,
   .tick-pop,
   .tick-note,
-  .h-h1 .ln > span,
+  .h-statement,
   ol > .h-row, .h-serie-list > li, .ptags > *, .psub-feeds > * {
     animation: none !important;
   }
@@ -2645,4 +2635,21 @@ a.h-row-cat:hover { color: var(--accent-text); }
 
 @media (prefers-reduced-motion: reduce) {
   .lab-ball, .lab-ball--linear, .lab-ball--in, .lab-ball--out, .lab-ball--spring { transition: none; }
+}
+
+/* ── 27. 触屏触控目标（pointer: coarse）──────────────────────────────────
+   2026 设计指南与 WCAG 2.5.5 的共同结论：触屏上可点区域不小于 44×44 CSS px。
+   站内按钮族停在 34–40px：鼠标够用，拇指会点偏。`pointer: coarse` 只在触屏命中，
+   桌面（细指针）下的测量值与探针契约完全不变，所以这一条不会动任何既有断言。
+   未纳入：.share-tool（30px）与 .code-copy（34px）——两者都已过 WCAG 2.2 AA 的 24px 底线，
+   抬到 44px 会压住代码块首行与分享行，先不动。 */
+@media (pointer: coarse) {
+  .h-btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .lab-chip,
+  .bookmarks-row__remove { min-height: 44px; }
+
+  .bookmarks-row__remove { min-width: 44px; }
 }
