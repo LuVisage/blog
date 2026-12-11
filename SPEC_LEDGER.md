@@ -3351,6 +3351,29 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
 - 遗留：
   - 审美评审第 2、3 条（红色几乎不用、hero 字号小于文章标题）仍未动。
   - `.crop-marks` 仍是此前记录的存量死 CSS。
+
+## 11.82 首页 hero 那句话抬到 56–64px，成为全站最大的字（批次 97）
+
+- 任务书：「把首页 hero 那句话的字号抬到 56–64px，让它比文章标题大，改完照旧跑 check、build 和 7 个探针」。动因是审美评审第 3 条：首页这句话（`.h-statement`）原为 `clamp(28px, 3.6vw, 44px)`，比任何一篇文章的标题（`.ptitle` `clamp(34px, 4.6vw, 62px)`）都小，站点最重要的一句话反而最轻。
+- 改动（`app/globals.css` 的 `.h-statement`）：`font-size` 由 `clamp(28px, 3.6vw, 44px)` 改 `clamp(36px, 5vw, 64px)`，注释写明与 `.ptitle` 的关系与批次。其余属性（`max-width: 20em`、`line-height: 1.3`、`text-wrap: balance`、`riseIn`）未动。
+- 取值依据：`clamp(36px, 5vw, 64px)` 在每个宽度都大于 `.ptitle` 的 `clamp(34px, 4.6vw, 62px)`，且桌面落在任务书给的 56–64px（1120px 起 56、1280px 起封顶 64）。最小值取 36px 而不是 56px：390px 下 56px 会让 21 个字的这句话折成 4 行、hero 高度暴涨并顶破首屏密度契约；36px 已比同宽度下的文章标题（31.2px）大。
+- 实测（四个宽度，`pointer` 无关，纯几何）：
+  - 390px：hero 36px（2 行，盒 358×94）/ 文章标题 31.2px，差 +4.8。
+  - 768px：hero 38.4px（1 行）/ 标题 35.3px，差 +3.1。
+  - 1024px：hero 51.2px（1 行）/ 标题 47.1px，差 +4.1。
+  - 1440px：hero 64px（1 行，盒 1280×83）/ 标题 62px，差 +2.0。
+  - 四档均 `overflowX = 0`、控制台无报错。1440 下仍单行（`max-width: 20em` 在 64px 下等于 1280px，文字刚好一行放下）。
+  - 1440 下的 +2px 是 64px 上限内能做到的最大差值（`.ptitle` 自身封顶 62px）。
+- 首屏影响：`batchF-shots` 实测 `heroBottom` 500 → 526（hero 高 26px），`h1Top` 287 不变，`rowTops` [647, 779, 911] → [673, 805, 937]，`rowsInFirstScreen` 仍为 2 —— 首屏密度契约未被顶破。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 122 / 属性 163 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过（hero 眉题 y=241、主入口 y=394、「最新文章」区块头 top=673、首屏起 2 行）、`batchF-shots` rc=0。
+- 视觉评审（`qwenwork_media_read`，1440 与 390 顶部 700px）：标题成为首屏视觉重量最大的元素，与导航（14–16px）和主按钮的层级成立；桌面单行、移动在「与」后自然断行（`Agent` 未被拆断）；无裁切、无溢出、不贴边；64px 衬线中文笔画清晰不糊。评审另提两处观感建议（眉题与标题间距在 64px 下偏紧、移动端标题与按钮间距偏紧），属未在任务书范围内的微调，本批未动。
+- 一处过程说明：首次批量跑探针时命令在 `zm-interact` 处超时（该探针本身耗时较长），本地静态服务随之被终止；改为单独重跑 `zm-interact` 与 `batchF-shots` 后全绿，随后重启服务完成四宽度实测。
+- 遗留：
+  - 审美评审第 2 条（红色几乎不用：首页 1440 全页只有屏外跳转链接与 logo 里一个 16×25 的字母用到 `--accent`）仍未动。
+  - `.crop-marks` 仍是此前记录的存量死 CSS。
+  - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
+  - 本批未做 git 写操作。
   - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
   - 本批未做 git 写操作。
 
