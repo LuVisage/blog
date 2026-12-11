@@ -3331,3 +3331,26 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 审美评审另外三条（红色几乎不用、hero 字号小于文章标题、44px 规则漏了页头控件与文字链）本批未动。
   - 本批未做 git 写操作。
 
+## 11.81 页头控件与 .h-link 的触屏尺寸补到 44px（批次 96）
+
+- 任务书：「把页头控件和 .h-link 的触屏尺寸也抬到 44px，改完照旧跑 check、build 和 7 个探针」。动因是 §11.80 记录的审美评审第 4 条：上一轮（§11.79）只把按钮族抬到 44px，刊头整排与文字链漏在外面。
+- 改动：
+  - `components/theme-toggle.tsx`：水合前空壳与按钮都加 `theme-toggle` 类钩子（尺寸来自 Tailwind `w-10 h-10 sm:w-11 sm:h-11`，原先没有稳定类名可挂规则）。
+  - `components/header.tsx`：移动端菜单按钮加 `nav-burger` 类钩子（同上，`w-10 h-10`）。
+  - `app/globals.css` 第 27 节 `@media (pointer: coarse)`：`.h-link` 并入 `min-height: 44px` 列表；`.mast-search` / `.theme-toggle` / `.nav-burger` 新增 `min-width: 44px` + `min-height: 44px`；注释写明用 `min-*` 覆盖 Tailwind `w-10 h-10` 的原因与批次。
+- 为什么用类钩子而不是属性选择器：`button[aria-label="打开菜单"]` 这类选择器会随文案改动失效，`.theme-toggle` / `.nav-burger` 是显式契约。全仓改动前已确认无同名类冲突。
+- 实测（390 + `hasTouch` + `isMobile`）：
+  - `pointer: coarse` 命中；`.mast-search` 38×28 → 44×44、`.theme-toggle` 40×40 → 44×44、`.nav-burger` 40×40 → 44×44、`.h-link` 120×36 → 120×44。
+  - 页头控件最右 374 ≤ 视口 390（`overflow-x: clip` 会静默裁切，所以直接量右边缘）；`overflowX = 0`；控件 y=10 起、页头盒高 65px，未越界；控制台无报错。
+  - 课时页（`/learn/devtool/day-46/`）同样生效且未被裁。
+- 桌面未受影响（1440）：`pointer: coarse` 不命中，三者的 computed `min-width` / `min-height` 均为 `auto`（规则未生效的初始值）；`.h-link` 仍为 36px。1440 下 `.mast-search` 实测 130×35（含 SEARCH 文字与 kbd）、`.theme-toggle` 44×44（走 `sm:w-11`）、`.nav-burger` 0×0（`lg:hidden`），均与改动前一致。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 122 / 属性 163 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0。`batchC` 的 `[P2-2] 顶导航` 断言在桌面 1440 / 1024 / 896（无触屏）下量控件右边缘，`pointer: coarse` 不命中，测量值不变。
+- 视觉评审（`qwenwork_media_read`，390 触屏首页顶部 420px）：三个按钮等大、间距均匀、垂直对齐，无挤压重叠或裁切；与字标留白合理；hero 主按钮与文字链垂直中心对齐，无异常。
+- 一处自我更正：验证脚本首版把桌面期望写成「搜索 38×28 / 主题 40×40 / 菜单 40×40」，实测三条都不成立 —— 1440 下搜索框带 SEARCH 文字是 130×35、主题开关走 `sm:w-11` 本来就是 44×44、菜单按钮 `lg:hidden` 是 0×0。断言改为直接验证 computed `min-width` / `min-height` 为 `auto`（规则未生效的证明），三条转绿。
+- 遗留：
+  - 审美评审第 2、3 条（红色几乎不用、hero 字号小于文章标题）仍未动。
+  - `.crop-marks` 仍是此前记录的存量死 CSS。
+  - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
+  - 本批未做 git 写操作。
+

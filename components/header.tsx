@@ -111,7 +111,7 @@ export function Header() {
             <button
               ref={menuButtonRef}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="pressable lg:hidden w-10 h-10 flex items-center justify-center cursor-pointer"
+              className="nav-burger pressable lg:hidden w-10 h-10 flex items-center justify-center cursor-pointer"
               style={{ border: '1px solid var(--line)', color: 'var(--ink)', borderRadius: 'var(--radius-xs)' }}
               aria-label={mobileMenuOpen ? '关闭菜单' : '打开菜单'}
               aria-expanded={mobileMenuOpen}

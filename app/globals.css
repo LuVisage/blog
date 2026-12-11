@@ -2645,7 +2645,12 @@ a.h-row-cat:hover { color: var(--accent-text); }
    站内按钮族停在 34–40px：鼠标够用，拇指会点偏。`pointer: coarse` 只在触屏命中，
    桌面（细指针）下的测量值与探针契约完全不变，所以这一条不会动任何既有断言。
    .share-tool（30px）与 .code-copy（34px）同样抬到 44px：前者是分享行里唯一控件，
-   后者是绝对定位（top-2 right-2），放大不触发重排，只在代码块右上角多盖一点。 */
+   后者是绝对定位（top-2 right-2），放大不触发重排，只在代码块右上角多盖一点。
+   页头三件（.mast-search 38×28 / .theme-toggle 40×40 / .nav-burger 40×40）与
+   hero 次入口 .h-link（36px）也一并抬到 44px —— 上一轮只覆盖了按钮族，
+   刊头整排和文字链漏在外面（§11.81）。.theme-toggle / .nav-burger 的尺寸来自 Tailwind 的
+   w-10 h-10，这里用 min-* 覆盖（min-width/min-height 大于 width/height 时生效），
+   无需改 utility。 */
 @media (pointer: coarse) {
   .h-btn,
   .btn-primary,
@@ -2653,9 +2658,17 @@ a.h-row-cat:hover { color: var(--accent-text); }
   .btn-ghost,
   .lab-chip,
   .bookmarks-row__remove,
-  .share-tool { min-height: 44px; }
+  .share-tool,
+  .h-link { min-height: 44px; }
 
-  .bookmarks-row__remove { min-width: 44px; }
+  .bookmarks-row__remove,
+  .mast-search,
+  .theme-toggle,
+  .nav-burger { min-width: 44px; }
+
+  .mast-search,
+  .theme-toggle,
+  .nav-burger { min-height: 44px; }
 
   /* .code-copy 只有 p-2.5 + 14px 图标（34px）；触屏上抬成 44×44，
      图标靠 inline-flex 居中，避免 44px 高盒里图标贴顶。 */
