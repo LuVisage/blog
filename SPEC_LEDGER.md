@@ -3292,4 +3292,20 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
   - 本批未做 git 写操作。
 
+## 11.79 触屏触控目标补齐 .share-tool / .code-copy（批次 94）
+
+- 任务书：「把 .share-tool 和 .code-copy 的触屏尺寸也抬到 44px，顺手删掉 .apple-copy-btn 这条死 CSS，改完照旧跑 check、build 和 7 个探针」。
+- 改动（`app/globals.css` 第 27 节 `@media (pointer: coarse)`）：
+  - `.share-tool` 并入既有 `min-height: 44px` 列表（30px → 44px）。
+  - `.code-copy` 新增规则：`display: inline-flex` + `align-items: center` + `justify-content: center` + `min-width: 44px` + `min-height: 44px`（34px → 44×44）。它由 `components/code-block-enhancer.tsx` 运行时注入，只有 Tailwind 的 `absolute top-2 right-2 p-2.5` 加 14px 图标（合计 34px）；绝对定位使放大不触发重排；显式 `inline-flex` 保证图标在 44px 盒内居中。
+  - 第 27 节注释里「未纳入 .share-tool 与 .code-copy」一段改写为已纳入及理由。
+- `.apple-copy-btn` 未删，并更正上一批（§11.78）的错误记录：§11.78 写它在 TSX 里没有任何渲染点，实测不成立 —— 它由 `components/search-page.tsx` 的「再显示 N 条」按钮使用（条件渲染：`shown.length > displayed.length`），构建产物里 `out/_next/static/chunks/app/search/page-*.js` 与产物 CSS 均含该类名。CSS 侧定义 / hover / active 三条与打印段引用全部保留。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 122 / 属性 163 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0。`batchB` 的 `[P1-6] 复制按钮放大到约 34px` 在桌面 1280 上下文测量（`w >= 32 && h >= 32`），`pointer: coarse` 不命中，测量值不变，断言未改。
+- 触屏专项（390 + `hasTouch` + `isMobile`，临时脚本）：`pointer: coarse` 命中；`.share-tool` 90×44、`.code-copy` 44×44；无横向溢出（`overflowX = 0`）、控制台无报错。桌面 1440 对照：`pointer: coarse` 不命中，`.share-tool` 90×30、`.code-copy` 34×34，与改动前逐项一致。
+- 遮挡与间距取证：触屏下代码块 `pre` 的 `padding-top` 仍为 48px；复制按钮盒（y 441–485）与首行文本行盒（y 481–505）只在右上角有 4px 行盒重叠，首行可见文字止于 x≈320，按钮左边缘 x=321，视觉评审判无遮挡。分享行与上方 `.ptags` 的间距实测 24px（`mt-6`），与桌面一致；视觉评审提到「上方偏紧」是标签块在 390 折成两行造成的观感，非本批引入。
+- 遗留：
+  - `.apple-copy-btn` 是活代码，保留；`.crop-marks` 仍是此前记录的存量死 CSS，本批未删。
+  - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
+  - 本批未做 git 写操作。
 

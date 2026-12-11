@@ -2641,15 +2641,26 @@ a.h-row-cat:hover { color: var(--accent-text); }
    2026 设计指南与 WCAG 2.5.5 的共同结论：触屏上可点区域不小于 44×44 CSS px。
    站内按钮族停在 34–40px：鼠标够用，拇指会点偏。`pointer: coarse` 只在触屏命中，
    桌面（细指针）下的测量值与探针契约完全不变，所以这一条不会动任何既有断言。
-   未纳入：.share-tool（30px）与 .code-copy（34px）——两者都已过 WCAG 2.2 AA 的 24px 底线，
-   抬到 44px 会压住代码块首行与分享行，先不动。 */
+   .share-tool（30px）与 .code-copy（34px）同样抬到 44px：前者是分享行里唯一控件，
+   后者是绝对定位（top-2 right-2），放大不触发重排，只在代码块右上角多盖一点。 */
 @media (pointer: coarse) {
   .h-btn,
   .btn-primary,
   .btn-secondary,
   .btn-ghost,
   .lab-chip,
-  .bookmarks-row__remove { min-height: 44px; }
+  .bookmarks-row__remove,
+  .share-tool { min-height: 44px; }
 
   .bookmarks-row__remove { min-width: 44px; }
+
+  /* .code-copy 只有 p-2.5 + 14px 图标（34px）；触屏上抬成 44×44，
+     图标靠 inline-flex 居中，避免 44px 高盒里图标贴顶。 */
+  .code-copy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
