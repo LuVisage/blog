@@ -147,7 +147,7 @@ export default async function PostPage({ params }: { params: PageParams }) {
         {/* 左目录（≥xl sticky）+ 正文 */}
         <div className="pwrap">
           <aside className="toc" aria-label="文章目录">
-            <TableOfContents variant="desktop" />
+            <TableOfContents />
           </aside>
 
           <div className="min-w-0">

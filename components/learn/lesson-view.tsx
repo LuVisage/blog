@@ -257,7 +257,7 @@ export function LessonView({ lesson }: { lesson: Lesson }) {
 
         <aside className="hidden xl:flex xl:flex-col xl:w-56 xl:flex-shrink-0 xl:self-stretch">
           <div className="sticky top-24 self-start flex flex-col w-full max-h-[calc(100vh-8rem)] py-5">
-            <TableOfContents variant="desktop" />
+            <TableOfContents />
             {next && (
               <Link
                 href={lessonHref(course, next.slug)}

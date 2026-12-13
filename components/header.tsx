@@ -61,6 +61,24 @@ export function Header() {
     }
   }, [mobileMenuOpen])
 
+  // 抽屉打开时把抽屉之外的内容整块 inert（§11.84）：Tab 已被上面的自定义循环锁在抽屉链接里，
+  // 但读屏的虚拟光标不吃这一套，仍能一路走到背景内容上；背景可点也意味着抽屉是「看起来模态、
+  // 实际不是」。只取页头之外的四块 —— 正文、页脚、跳到主要内容、回顶按钮；抽屉本身在
+  // <header> 内，不受影响。toast 容器不纳入：它是 role="status" 的实时区，inert 会掐掉播报。
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const targets = [
+      document.getElementById('main-content'),
+      document.querySelector('footer'),
+      document.querySelector('.skip-to-content'),
+      document.querySelector('.back-to-top'),
+    ].filter((el): el is Element => el !== null)
+    for (const el of targets) el.setAttribute('inert', '')
+    return () => {
+      for (const el of targets) el.removeAttribute('inert')
+    }
+  }, [mobileMenuOpen])
+
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
 
   return (

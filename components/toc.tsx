@@ -1,7 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { IconChevronDown } from '@tabler/icons-react'
+import { useEffect, useRef } from 'react'
 import { useTocJump, useTocSpy, type TocItem } from '@/components/use-toc-spy'
 
 /** 隐藏滚动条但保留滚动能力——目录自己滚，不动页面。 */
@@ -95,86 +94,29 @@ export function ReadRule() {
   )
 }
 
-type Variant = 'both' | 'desktop' | 'mobile-inline'
-
 /**
- * 文章 / 课时目录。
+ * 文章 / 课时目录：xl 侧栏（带阅读比例尺）。
  *
- * `desktop` 是 xl 侧栏（带阅读比例尺），`mobile-inline` 是页首折叠，
- * `both` 同时渲染两者并按断点隐藏——课时页仍用默认值。
- * 文章页改用 `desktop` + 常驻 ChapterBar，窄屏定位交给吸顶条。
+ * 窄屏的定位交给常驻吸顶的 ChapterBar —— 它复用同一个 TocList，状态来自同一个
+ * 单例扫描器，所以这不是第二份目录。这里原先还带一个页首折叠面板（`mobile-inline`
+ * / `both` 两种 variant），但两个调用方（文章页与课时页）都只用侧栏，那段标记从来
+ * 没有渲染过，已整体删除。
  */
-export function TableOfContents({ variant = 'both' }: { variant?: Variant }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const triggerRef = useRef<HTMLButtonElement>(null)
+export function TableOfContents() {
   const { headings } = useTocSpy()
 
   if (headings.length < 2) return null
 
-  const showDesktop = variant === 'both' || variant === 'desktop'
-  const showMobile = variant === 'both' || variant === 'mobile-inline'
-  const panelId = 'toc-mobile-panel'
-
-  // preventScroll：这一跳的目的是把焦点交还给触发器，不是把页面拽回目录处。
-  const closePanel = () => {
-    setIsOpen(false)
-    triggerRef.current?.focus({ preventScroll: true })
-  }
-
   return (
-    <>
-      {showDesktop && (
-        <nav aria-label="文章目录" className="hidden xl:flex xl:flex-col flex-1 min-h-0">
-          <div className="flex items-baseline gap-3 mb-4">
-            <h4 className="toc-k flex-shrink-0" style={{ marginBottom: 0 }}>INDEX · {headings.length} 节</h4>
-            <ReadRule />
-          </div>
-          {/* 高度由使用方的外层 flex 容器约束，列表自己滚 */}
-          <div className="flex-1 min-h-0 flex flex-col">
-            <TocList />
-          </div>
-        </nav>
-      )}
-
-      {showMobile && (
-        <div className="xl:hidden">
-          <button
-            ref={triggerRef}
-            onClick={() => setIsOpen(!isOpen)}
-            aria-expanded={isOpen}
-            aria-controls={isOpen ? panelId : undefined}
-            className="surface surface-hover flex items-center gap-2 w-full px-4 py-3 cursor-pointer"
-            style={{ borderRadius: 'var(--radius-xs)' }}
-          >
-            <span className="eyebrow" style={{ color: 'var(--ink)' }}>
-              文章目录 · {headings.length} 节
-            </span>
-            <IconChevronDown
-              size={14}
-              strokeWidth={1.5}
-              className={`ml-auto transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-              style={{ color: 'var(--muted)' }}
-            />
-          </button>
-
-          {isOpen && (
-            <div
-              id={panelId}
-              className="mt-2 surface p-3 animate-scale-in"
-              style={{ borderRadius: 'var(--radius-xs)' }}
-              onKeyDown={(e) => {
-                // 折叠面板的退出键：Esc 收起并把焦点交还触发器（APG disclosure）。
-                if (e.key !== 'Escape') return
-                e.preventDefault()
-                e.stopPropagation()
-                closePanel()
-              }}
-            >
-              <TocList maxHeight="60vh" onNavigate={closePanel} />
-            </div>
-          )}
-        </div>
-      )}
-    </>
+    <nav aria-label="文章目录" className="hidden xl:flex xl:flex-col flex-1 min-h-0">
+      <div className="flex items-baseline gap-3 mb-4">
+        <h4 className="toc-k flex-shrink-0" style={{ marginBottom: 0 }}>INDEX · {headings.length} 节</h4>
+        <ReadRule />
+      </div>
+      {/* 高度由使用方的外层 flex 容器约束，列表自己滚 */}
+      <div className="flex-1 min-h-0 flex flex-col">
+        <TocList />
+      </div>
+    </nav>
   )
 }

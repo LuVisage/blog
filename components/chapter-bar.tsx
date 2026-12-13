@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { IconChevronDown } from '@tabler/icons-react'
 import { TocList } from '@/components/toc'
 import { useTocSpy } from '@/components/use-toc-spy'
@@ -15,14 +15,29 @@ import { useTocSpy } from '@/components/use-toc-spy'
 export function ChapterBar() {
   const { headings, activeId, progress } = useTocSpy()
   const [isOpen, setIsOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!isOpen) return
+    // Esc 是键盘路径：面板整块卸载，焦点必须交还触发器，否则掉回 BODY，
+    // 下一跳 Tab 得从页首重来（§11.84）。
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false)
+      if (e.key !== 'Escape') return
+      setIsOpen(false)
+      triggerRef.current?.focus({ preventScroll: true })
+    }
+    // 点面板外是指针路径：焦点跟着指针走，不抢回触发器 —— 两条路径分开处理。
+    const onPointerDown = (e: PointerEvent) => {
+      if (navRef.current?.contains(e.target as Node)) return
+      setIsOpen(false)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
   }, [isOpen])
 
   // 判定线还没越过第一节时，显示第一节比留空更有指引；不冒充「已进入」。
@@ -32,6 +47,7 @@ export function ChapterBar() {
 
   return (
     <nav
+      ref={navRef}
       aria-label="阅读位置"
       className="chapter-bar xl:hidden"
       style={{ '--p': progress } as React.CSSProperties}
@@ -51,6 +67,7 @@ export function ChapterBar() {
         <span className="meta tabular-nums flex-shrink-0">{Math.round(progress * 100)}%</span>
 
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           aria-expanded={isOpen}

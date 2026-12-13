@@ -37,6 +37,23 @@ const COURSE_KIND: Record<CourseId, string> = {
 
 const fmtDate = (d: string) => format(parseISO(d), 'yyyy.MM.dd', { locale: zhCN })
 
+/**
+ * 把一句文案里的关键词染成信号红。站内已有「标题局部染红」的约定（课时标题的 `.q`，
+ * CSS 是 `.ptitle .q`），首页 h1 沿用同一套语言；关键词由 `ABOUT.bioAccent` 给出，
+ * 找不到时原样返回整句，不报错。
+ */
+function withAccent(text: string, token: string) {
+  const at = token ? text.indexOf(token) : -1
+  if (at < 0) return text
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="q">{token}</span>
+      {text.slice(at + token.length)}
+    </>
+  )
+}
+
 export default function HomePage() {
   const allPosts = getAllPosts()
   const series = getAllSeries()
@@ -50,7 +67,7 @@ export default function HomePage() {
       {/* hero：一句自述作标题，无照片、无侧栏、无标语 */}
       <section className="h-hero" aria-label="站点简介">
         <p className="h-eyebrow">{SITE.title}</p>
-        <h1 className="h-statement">{ABOUT.bio}</h1>
+        <h1 className="h-statement">{withAccent(ABOUT.bio, ABOUT.bioAccent)}</h1>
         <div className="h-cta">
           <Link href="/learn" className="h-btn h-btn-solid no-underline">开始第一课</Link>
           <Link href="/posts" className="h-link no-underline">

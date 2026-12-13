@@ -147,8 +147,10 @@
   --space-128: 128px;
   --space-160: 160px;
 
-  /* 同心圆角：外框 12 → 内块 8 → 控件 4 → 微件 2，每层差值正好等于常见内边距，
-     嵌套时内圈圆心与外圈同心、间距目视一致；圆与药丸保持原语义。 */
+  /* 同心圆角：外框 12 → 内块 8 → 控件 4，每层差值正好等于常见内边距，嵌套时内圈圆心与外圈同心、
+     间距目视一致；圆与药丸保持原语义。
+     §11.86 起实际只用这三档（4 / 8 / 12，圆形件另走 --radius-full）：2px 与 6px 两档已无任何
+     引用，留着只是刻度，别再往里放新东西。 */
   --radius-2xs: 2px;
   --radius-xs: 4px;
   --radius-sm: 6px;
@@ -202,7 +204,7 @@
   --pagefind-ui-background: var(--surface);
   --pagefind-ui-border: var(--line);
   --pagefind-ui-border-width: 1px;
-  --pagefind-ui-border-radius: var(--radius-sm);
+  --pagefind-ui-border-radius: var(--radius-xs);
   --pagefind-ui-font: inherit;
 
   /* 阅读进度：A 是实心信号红，不渐变。 */
@@ -502,8 +504,15 @@ html, body { overflow-x: clip; }
 .chip:active { transform: scale(0.98); }
 
 .chip-toggle { color: var(--muted); }
+/* 选中态只有一套（§11.86）：课时页的 chip 与 /ui-lab 的 segmented chip 此前是两套 ——
+   后者用红字 + 实心红边，在 lab-demo 的深一档底色上实测只有 4.21:1（需 4.5）。
+   统一到「墨字 + 浅红底 + 35% 红边」这一套：对比度在两种底色上都过线。
+   .lab-chip[aria-pressed='true']:hover 一并写进来，是为了保住原有的优先级 —— .lab-chip:hover
+   在第 24 节、位置靠后，不带 :hover 的话同权重下后写者胜，选中态会被 hover 样式盖掉。 */
 .chip-toggle[aria-pressed='true'],
-.chip-toggle[aria-current='page'] {
+.chip-toggle[aria-current='page'],
+.lab-chip[aria-pressed='true'],
+.lab-chip[aria-pressed='true']:hover {
   color: var(--ink);
   border-color: var(--accent-line);
   background: var(--accent-soft);
@@ -796,11 +805,18 @@ html, body { overflow-x: clip; }
   border-radius: var(--radius-lg);
   background: var(--demo-bg);
 }
+/* 复制按钮此前没有圆角（实测 0px）：圆角代码块里嵌一个直角按钮，是 §11.86 收敛圆角时最显眼的
+   一处不一致。收到控件档。 */
+.code-copy { border-radius: var(--radius-xs); }
 
 .prose figure[data-rehype-pretty-code-figure] pre {
   margin: 0;
   padding: var(--space-16) var(--space-20);
   overflow-x: auto;
+  /* Tailwind Typography 的 .prose pre 默认带 0.375rem（6px）圆角，是站内唯一一处不在
+     4 / 8 / 12 三档里的值（§11.86）。pre 自身透明、可见底色在 figure 上，这里收成内块档
+     只为让计算值与令牌刻度一致。 */
+  border-radius: var(--radius-md);
   background: transparent !important;
   font-family: var(--font-mono);
   font-size: var(--text-code);
@@ -909,8 +925,9 @@ html, body { overflow-x: clip; }
 .prose tbody tr { transition: background-color var(--duration-fast) var(--ease); }
 .prose tbody tr:hover { background: var(--surface-2); }
 
-/* Shiki 双主题：代码带恒为深面，两模式都取 dark 变量（github-dark-dimmed）。
-   只锁块代码（pre code）——内联 code 也带 data-theme，若一并锁死会把浅字压在内联浅底上。 */
+/* Shiki 双主题：代码带恒为深面，两模式都取 dark 变量（github-dark-dimmed，注释色另行抬亮，
+   见 components/mdx-content.tsx）。只锁块代码（pre code）——内联 code 也带 data-theme，
+   若一并锁死会把浅字压在内联浅底上。 */
 pre code[data-theme*=' '],
 pre code[data-theme*=' '] span { color: var(--shiki-dark, var(--demo-ink)); }
 
@@ -1033,7 +1050,7 @@ img[data-zoomable].is-zoomable:focus-visible {
   position: relative;
   overflow: hidden;
   display: block;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
 }
 .skeleton-line::after {
@@ -1055,6 +1072,21 @@ img[data-zoomable].is-zoomable:focus-visible {
   transition: transform var(--duration-fast) var(--ease), opacity var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
 }
 .pressable:active { transform: scale(0.98); }
+
+/* 按下反馈的另一半（§11.85）：站内已有 .pressable / .chip / .btn-* / .apple-copy-btn 的
+   :active scale(0.98)，但首页与文章页这批控件一直没接上 —— 按下去毫无反应，与同族控件
+   两种手感。transform 只在按下时生效，不改静态几何，探针断言不受影响。
+   分两组：内容宽的控件用默认中心原点；整栏宽的块级文字用左中原点，否则标题会整体右移
+   几个像素（.h-row-title 实测 932px、.h-course-name 593px，中心原点下左边缘会右移约 9px）。
+   .h-course-name 是 h3，里面那个 <a> 是 inline —— transform 对非替换行内盒无效，所以反馈
+   挂在 h3 上：按下链接时祖先 h3 一并进入 :active。 */
+:is(.h-btn, .h-link, .h-more, .h-feed, .share-tool):active {
+  transform: scale(0.98);
+}
+:is(.h-row-title, .h-course-name):active {
+  transform: scale(0.98);
+  transform-origin: left center;
+}
 
 .link-underline { position: relative; }
 .link-underline::after {
@@ -1085,10 +1117,27 @@ img[data-zoomable].is-zoomable:focus-visible {
 footer :focus-visible { outline-color: var(--footer-ink); }
 
   .field-rule {
+    position: relative;
     border-bottom: 1px solid var(--line);
     transition: border-color var(--duration-fast) var(--ease);
   }
 .field-rule:focus-within { border-bottom-color: var(--color-primary); }
+/* 焦点指示加粗到 2px（§11.86）：全站 :focus-visible 是 2px 环，搜索框此前只有 1px 底边变色，
+   键盘用户拿到的指示弱一档，input 自身的 outline 又被 Tailwind 的 outline-none 设成透明。
+   用 ::after 画 1px 实条叠在 1px border 之上合成 2px —— 直接加粗 border 会把下方内容整体
+   顶下 1px；box-shadow 会被 check:ui 的 R4 判 FAIL（只准 none 或 var(--shadow*)）。
+   写法与 .link-underline::after 同一套（absolute + bottom 定位 + 令牌色）。 */
+.field-rule::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--color-primary);
+  opacity: 0;
+}
+.field-rule:focus-within::after { opacity: 1; }
 .field-rule input { caret-color: var(--color-primary); }
 
 @keyframes mediaFade {
@@ -1455,7 +1504,7 @@ figure[data-rehype-pretty-code-figure]:hover {
   font-size: 12px;
   color: var(--body);
   cursor: pointer;
-  transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 .share-tool:hover,
 .share-tool:focus-visible {
@@ -1818,6 +1867,10 @@ figure[data-rehype-pretty-code-figure]:hover {
   text-wrap: balance;
   animation: riseIn 800ms var(--ease-out) both;
 }
+/* 首页 h1 里的关键词染信号红：与课时标题的 .ptitle .q 同一套语言（§11.83）。
+   全页此前只有屏外跳转链接与 logo 里一个字母用到 --accent，视觉上是纯灰阶、
+   没有焦点；这一处让红色回到「这句话到底在说什么」上。 */
+.h-statement .q { color: var(--accent-text); }
 .h-cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-16); margin-top: var(--space-24); }
 .h-btn {
   display: inline-flex;
@@ -1829,7 +1882,7 @@ figure[data-rehype-pretty-code-figure]:hover {
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink);
-  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 .h-btn:hover { background: var(--surface-2); border-color: var(--line-strong); }
 /* 主按钮走墨底白字（Vercel 的做法），红色只留给句末那一点与链接悬停。 */
@@ -1845,7 +1898,7 @@ figure[data-rehype-pretty-code-figure]:hover {
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink);
-  transition: color var(--duration-fast) var(--ease);
+  transition: color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 .h-link:hover { color: var(--accent-text); }
 /* 裁切 mark：四角印刷套准标记（参照 yihui.org 的页角刀线）。
@@ -1911,7 +1964,7 @@ figure[data-rehype-pretty-code-figure]:hover {
   margin-left: auto;
   font-size: var(--text-caption);
   color: var(--muted);
-  transition: color var(--duration-fast) var(--ease);
+  transition: color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 .h-more:hover { color: var(--accent-text); }
 
@@ -1939,7 +1992,7 @@ figure[data-rehype-pretty-code-figure]:hover {
   font-weight: 700;
   line-height: 1.45;
   color: var(--ink);
-  transition: color var(--duration-fast) var(--ease);
+  transition: color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 .h-row:hover .h-row-title { color: var(--accent-text); }
 .h-row-desc {
@@ -1982,6 +2035,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
+  transition: transform var(--duration-fast) var(--ease);
 }
 .h-course-name a { color: inherit; transition: color var(--duration-fast) var(--ease); }
 .h-course-name a:hover { color: var(--accent-text); }
@@ -1989,6 +2043,12 @@ a.h-row-cat:hover { color: var(--accent-text); }
 .h-course-first { font-size: var(--text-sm); line-height: 1.6; color: var(--body); }
 .h-course-first a { color: var(--muted); transition: color var(--duration-fast) var(--ease); }
 .h-course-first a:hover { color: var(--accent-text); }
+/* 按下反馈（§11.91）：链接是 inline，transform 对非替换行内盒无效；课程标题可能很长会折行，
+   改成 inline-block 会让它整块换行甚至横向溢出，所以反馈挂在父级 <p> 上，并用 :has(a:active)
+   只在真的按在链接上时触发 —— 父级自身的 :active 会连段落右侧的空白一起触发，那是假反馈。
+   左中原点：整栏宽的块级盒用中心原点会让文字整体右移。 */
+.h-course-first { transition: transform var(--duration-fast) var(--ease); }
+.h-course-first:has(a:active) { transform: scale(0.98); transform-origin: left center; }
 @media (max-width: 896px) {
   .h-course { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-8); align-items: start; }
 }
@@ -2060,8 +2120,15 @@ a.h-row-cat:hover { color: var(--accent-text); }
 .h-focus b { display: block; font-size: var(--text-body); font-weight: 700; color: var(--footer-ink); }
 .h-focus span { display: block; margin-top: var(--space-4); font-size: var(--text-sm); line-height: 1.6; color: var(--footer-muted); }
 .h-band-note { margin-top: var(--space-16); font-size: var(--text-caption); line-height: 1.8; color: var(--footer-muted); }
-.h-band-note a { color: var(--footer-ink); transition: color var(--duration-fast) var(--ease); }
+/* 按下反馈（§11.91）：这两条是短链（「邮箱」「GitHub」），改成 inline-block 就能直接接 scale，
+   不会折行；transform 对非替换行内盒无效，所以必须先离开 inline。 */
+.h-band-note a {
+  display: inline-block;
+  color: var(--footer-ink);
+  transition: color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
+}
 .h-band-note a:hover { color: var(--red-lt); }
+.h-band-note a:active { transform: scale(0.98); }
 .h-feeds { display: flex; flex-wrap: wrap; gap: var(--space-12); margin-top: var(--space-16); }
 .h-feed {
   display: inline-flex;
@@ -2072,7 +2139,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
   border-radius: var(--radius-md);
   font-size: var(--text-caption);
   color: var(--footer-ink);
-  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
 }
 .h-feed:hover { border-color: var(--red-lt); background: var(--feed-hover-bg); }
 @media (max-width: 896px) { .h-band-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-40); } }
@@ -2121,7 +2188,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
 }
 .pmeta-row .cat {
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   padding: 3px 8px;
   font-weight: 500;
   color: var(--ink);
@@ -2143,7 +2210,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
 .ptags span,
 .ptags a {
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   padding: 4px 10px;
   font-size: var(--text-caption);
   color: var(--muted);
@@ -2205,7 +2272,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
 .psub-feeds span,
 .psub-feeds a {
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   padding: 8px 14px;
   font-size: var(--text-caption);
   font-weight: 500;
@@ -2393,7 +2460,6 @@ a.h-row-cat:hover { color: var(--accent-text); }
   transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
 }
 .lab-chip:hover { color: var(--accent-text); border-color: var(--color-primary); }
-.lab-chip[aria-pressed='true'] { color: var(--accent-text); border-color: var(--color-primary); background: var(--accent-dim); }
 
 /* 字阶 */
 .lab-ladder { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-12); }
@@ -2415,7 +2481,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
   align-content: start;
   padding: var(--space-20);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 .lab-card__eyebrow { margin: 0 0 var(--space-4); font-size: var(--text-caption); color: var(--faint); }
@@ -2445,7 +2511,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
 .lab-box {
   padding: var(--space-16);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 .lab-box__cap { margin: 0 0 var(--space-8); font-size: var(--text-caption); color: var(--faint); }
@@ -2492,7 +2558,8 @@ a.h-row-cat:hover { color: var(--accent-text); }
   border-left: 1px solid var(--line);
 }
 .lab-stage.is-on { border-left-color: var(--color-primary); background: var(--accent-dim); }
-.lab-stage__label { font-size: var(--text-caption); color: var(--faint); }
+/* 标签原先用 --faint，在 is-on 的 --accent-dim 底上只有 4.2:1；抬到 --muted 后 5.70:1。 */
+.lab-stage__label { font-size: var(--text-caption); color: var(--muted); }
 .lab-stage__text { font-size: var(--text-sm); color: var(--body); }
 
 /* 缓动与时长 */
@@ -2513,7 +2580,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
   top: 0;
   width: 26px;
   height: 26px;
-  border-radius: var(--radius-2xs);
+  border-radius: var(--radius-xs);
   background: var(--color-primary);
   transform: translateX(0);
   transition: transform var(--duration-slow) var(--ease);
@@ -2561,7 +2628,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
   max-width: 100%;
   padding: var(--space-12);
   border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 .lab-cq__card { display: flex; align-items: flex-start; gap: var(--space-16); }
@@ -2579,7 +2646,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
   height: 260px;
   overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 .lab-scroll__bar { position: sticky; top: 0; z-index: 1; height: 3px; background: var(--line); }
@@ -2588,7 +2655,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
   margin: var(--space-16);
   padding: var(--space-24);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface-2);
   font-size: var(--text-sm);
   color: var(--body);
@@ -2610,7 +2677,7 @@ a.h-row-cat:hover { color: var(--accent-text); }
 .lab-focus__target {
   padding: var(--space-16);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface);
 }
 /* 必须写在全局 [tabindex='-1']:focus-visible { outline: none } 之后：同权重下后写者胜。 */
@@ -2682,4 +2749,113 @@ a.h-row-cat:hover { color: var(--accent-text); }
     min-width: 44px;
     min-height: 44px;
   }
+}
+
+/* ── 28. 高对比偏好（prefers-contrast: more）──────────────────────────────
+   系统开了「增强对比度」时，站内最弱的几处一起抬一档，其余一律不动：
+   ① 发丝线 --line-faint（亮 6% / 暗 8% alpha，合成后只有 1.12 / 1.19:1）换成实色细线；
+   ② 普通边框 --color-border-subtle（1.36 / 1.46:1）同步抬到 --color-border-default ——
+      只抬发丝线会出现「发丝线比边框还重」的倒挂；--line-strong 再抬一档到
+      --color-border-strong，三级边框仍然分得出层次；
+   ③ 三级文字（--color-text-muted / --color-text-faint）抬到二级 --color-text-secondary；
+   ④ 半透明焦点环换成实色；暗色块面的柔光投影换成实线边框 —— 柔光在增强对比度下撑不起轮廓。
+   全部指向既有令牌，不新增任何色号（R5 只允许令牌定义行出现色号）。
+   这段只在偏好命中时生效，默认档的对比度与探针契约一字不变。 */
+@media (prefers-contrast: more) {
+  :root {
+    --color-border-subtle: var(--color-border-default);
+    --color-text-muted: var(--color-text-secondary);
+    --color-text-faint: var(--color-text-secondary);
+    --color-focus-ring: var(--color-primary);
+    --line-faint: var(--color-border-default);
+    --line-strong: var(--color-border-strong);
+  }
+
+  .dark {
+    --color-border-subtle: var(--color-border-default);
+    --color-text-muted: var(--color-text-secondary);
+    --color-text-faint: var(--color-text-secondary);
+    --color-focus-ring: var(--color-primary);
+    --line-faint: var(--color-border-default);
+    --line-strong: var(--color-border-strong);
+    --shadow-card: var(--shadow-hairline-strong);
+    --shadow-card-hover: var(--shadow-hairline-strong);
+    --shadow-pop: var(--shadow-hairline-strong);
+  }
+}
+
+/* ── 29. Windows 高对比模式（forced-colors: active）─────────────────────────
+   forced-colors 下浏览器强制：box-shadow / text-shadow 清空、背景归画布色、
+   border-color / outline-color / color 归系统色（连 transparent 也被强制成系统色，
+   所以站内「1px solid transparent」的按钮边框反而会显形）。真正会塌的是两处：
+   ① 卡片 / 浮层 / 图版 / 表格 / 上下篇导航的边框全是 inset 1px 投影（--shadow-*），
+      投影被清空后这些面没有轮廓 —— 用 inset outline 补回；outline 不进布局、零位移，
+      并且用 :not(:focus-visible) 让开焦点环（站内是 2px outline，forced-colors 下会被
+      强制成系统色但仍然可见，不能被这条盖掉）。
+   ② 选中态靠「浅红底 + 35% 红边」或「墨底反白」，底色与边色都被强制成同一个系统色 ——
+      改动前实测选中与未选中 chip 的像素完全一样（底色差 0、边框差 0）——
+      改用系统色 Highlight / HighlightText。
+   阅读进度条（.read-rule 1px 轨道 + 1px 填充）轨道与填充被强制成同色，进度读不出来 ——
+   轨道给 GrayText、填充给 Highlight（§11.91）。
+   只写系统色关键字，不新增任何色号。 */
+@media (forced-colors: active) {
+  :where(.surface, .overlay, .plate, .seriesnav, .prose img, .prose table):not(:focus-visible) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .chip-toggle[aria-pressed='true'],
+  .chip-toggle[aria-current='page'],
+  .lab-chip[aria-pressed='true'],
+  .lab-chip[aria-pressed='true']:hover,
+  .apple-filter[aria-pressed='true'],
+  .apple-pagination__item[aria-current='page'] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  .read-rule { background: GrayText; }
+  .read-rule__fill,
+  .read-rule__fill--ink { background: Highlight; }
+}
+
+/* ── 30. 低对比与自定义调色板（prefers-contrast: less / custom）────────────
+   `less`：用户明确要对比度低一档。站内最重的两级结构线各降一档 —— `--rule`（墨线，
+   `.btn-secondary` 等的边框）降到 `--color-border-default`，`--line-strong`（chip、
+   表头、悬停边框、搜索框焦点边框）降到 `--color-border-subtle`。
+   文字一档不动：`--faint` 在 surface-2 上只有 4.66:1，再降就掉出 AA；强调色也不动，
+   它是交互与焦点的可辨识度来源。发丝线 `--line-faint` 本来就只剩 1.1:1，再降就看不见了。
+   `custom`：用户配了自己的对比调色板，UA 表达不成 more / less —— 站点不该再压自己的
+   对比方向，该让位给系统调色板，所以把「靠颜色表意」的两处改成系统色（与第 29 节同一套）：
+   选中态用 Highlight / HighlightText，进度条轨道 GrayText、填充 Highlight。
+   故意不加第 29 节那条 outline：那条是为补 forced-colors 抹掉的 box-shadow，而 custom
+   单独命中时 box-shadow 还在（实测 forced-colors 不打开），再加一圈 outline 会变双边框。 */
+@media (prefers-contrast: less) {
+  :root {
+    --rule: var(--color-border-default);
+    --line-strong: var(--color-border-subtle);
+  }
+
+  .dark {
+    --rule: var(--color-border-default);
+    --line-strong: var(--color-border-subtle);
+  }
+}
+
+@media (prefers-contrast: custom) {
+  .chip-toggle[aria-pressed='true'],
+  .chip-toggle[aria-current='page'],
+  .lab-chip[aria-pressed='true'],
+  .lab-chip[aria-pressed='true']:hover,
+  .apple-filter[aria-pressed='true'],
+  .apple-pagination__item[aria-current='page'] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  .read-rule { background: GrayText; }
+  .read-rule__fill,
+  .read-rule__fill--ink { background: Highlight; }
 }

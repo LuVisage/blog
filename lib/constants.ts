@@ -209,6 +209,9 @@ export const ABOUT = {
   greeting: '你好，我是 LuVisage',
   title: 'AI 算法 · 大模型 · Agent',
   bio: 'AI 算法、大模型与 Agent 的实现笔记。',
+  // 首页 h1 里染信号红的关键词：与 bio 同住，改文案时不会悄悄失配；
+  // bio 里找不到它时首页照常渲染整句，不报错（§11.83）。
+  bioAccent: 'Agent',
   focusAreas: [
     // 副句按站内真实内容写（5 门课 + 文章标签），每句带一个具体判断，不用枚举式模板腔。
     { icon: 'brain', title: 'AI 算法', desc: '从传统机器学习到 Transformer，17 周课程每一步都自己实现一遍。' },

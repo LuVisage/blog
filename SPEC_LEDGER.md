@@ -3377,3 +3377,240 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
   - 本批未做 git 写操作。
 
+
+## 11.83 首页红色焦点：h1 里的关键词染信号红（批次 98）
+
+- 任务书：「把首页红色焦点做出来：给首页加一处真正用 `--accent` 的内容锚点，改完照旧跑 check、build 和 7 个探针」。动因是 §11.82 遗留的审美评审第 2 条：首页 1440 全页只有屏外跳转链接与 logo 里一个 16×25 的字母用到 `--accent`，整页实际是纯灰阶、没有焦点。
+- 改动：
+  - `lib/constants.ts`：`ABOUT` 新增 `bioAccent: 'Agent'`，与 `bio` 同住（改文案时不会悄悄失配；`bio` 里找不到它时首页照常渲染整句，不报错）。
+  - `app/page.tsx`：新增 `withAccent(text, token)`，按 `ABOUT.bioAccent` 切分 h1 文本并把关键词包成 `<span className="q">`；h1 文案本身一字未改（`textContent` 逐字相同，Pagefind 索引不受影响）。
+  - `app/globals.css`：新增 `.h-statement .q { color: var(--accent-text); }`，与课时标题的 `.ptitle .q` 同一套语言。
+- 取舍：沿用站内已有的「标题局部染红」约定（课时标题用 `.q` 染引语），不新造红色组件、不撒开红色；关键词选 `Agent`（站内主线课与旗舰文章的主题词）；未改文案、未加粗、未加下划线或底色 —— 只改颜色，红色因此落在「这句话在说什么」上，而不是装饰或报错。
+- 实测（Playwright，三档）：
+  - 1440 亮：`.q` 64px / 400，`rgb(200, 34, 23)`，盒 x=585 y=292 160×73，h1 仍 1 行，对画布对比度 5.21:1。
+  - 1440 暗：`.q` `rgb(240, 160, 149)`，对画布 8.93:1。
+  - 390 亮：`.q` 36px / 400，盒 x=16 y=248 90×41，h1 仍 2 行，对画布 5.21:1。
+  - 三档均 h1 `textContent` 未变、`overflowX = 0`、控制台无报错。
+- 首屏无位移：`batchF-shots` 实测 `heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、`rowsInFirstScreen` 2、`sections` 3、`courses` 5、`series` 3 —— 与 §11.82 改完后的数值逐项相同（`.q` 是 inline，未改变折行）。
+- 390 断行实测（逐字符 Range 测行）：第一行「AI 算法、大模型与 」、第二行「Agent 的实现笔记。」，红词落在第二行行首。该断行是加 span 之前就存在的（字号与文本都没变），非本批引入；视觉评审建议给「与 Agent」加 `nowrap` 让虚词不落行尾，属任务书范围外的微调，本批未动。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 122 / 属性 163 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过（hero 眉题 y=241、主入口 y=394、「最新文章」区块头 top=673、首屏起 2 行）、`batchF-shots` rc=0。
+- 视觉评审（1440 亮 / 1440 暗 / 390 亮）：红词成为首屏唯一的色彩跳跃且落在语义上，不像装饰也不像报错；砖红配暖纸面 + 衬线无廉价感；暗色珊瑚粉在黑底上清晰不刺眼；基线对齐与字距无异常。
+- 遗留：
+  - 审美评审第 2 条（红色几乎不用）本批已处理：首页现在有 1 处真正的内容锚点用 `--accent`；仍只有这一处，未撒开。
+  - `.crop-marks` 仍是此前记录的存量死 CSS。
+  - 深色模式下灰色辅助元素偏暗，属既有令牌观感。
+  - 本批未做 git 写操作。
+
+## 11.84 展开控件的焦点与背景隔离：ChapterBar 交还焦点 + 点外部关闭、抽屉背景 inert（批次 99）
+
+- 任务书：「先修 A 组三条：ChapterBar 按 Esc 后焦点掉到 body、点面板外不关闭、移动端抽屉背景没 inert；改完照旧跑 check、build 和 7 个探针」。动因是上一轮按 apple-design-skill 做的整站审查（只出报告、未记台账）里判为「操作、语义、焦点、恢复」优先级的三条。
+- 改动：
+  - `components/chapter-bar.tsx`：加 `navRef` / `triggerRef`；Esc 分支由 `setIsOpen(false)` 改为 `setIsOpen(false)` + `triggerRef.current?.focus({ preventScroll: true })`；新增 document 级 `pointerdown` 监听，点到 `nav.chapter-bar` 之外即关闭。两条路径分开处理：Esc 交还焦点（键盘路径），点外部不抢焦点（指针路径，焦点跟着指针走）。
+  - `components/header.tsx`：新增一个 effect，抽屉打开时给 `#main-content`、`footer`、`.skip-to-content`、`.back-to-top` 加 `inert`，关闭或卸载时摘除。页头本身不 inert（触发器与抽屉仍可用）；toast 容器不纳入 —— 它是 `role="status"` 的实时区，inert 会掐掉播报。
+- 实测（Playwright；ChapterBar 1024 与 390 两档、抽屉 390）：
+  - Esc（焦点在面板内）→ 面板关闭、焦点回到「目录」按钮（改前落到 body）。
+  - Esc（焦点在触发器）→ 面板关闭、焦点仍在触发器。
+  - 点面板外 → 面板关闭、焦点不被抢回触发器。
+  - 点面板内链接 → 仍正常跳转（目标标题 top=133，判定线 140），面板收起。
+  - 触发器仍可反复开关。
+  - 抽屉展开时四块均 `inert`、页头不 inert、8 个抽屉链接仍在；背景链接无法被聚焦；Tab 仍在抽屉链接间循环。
+  - Esc / 点遮罩 / 点抽屉链接导航三条关闭路径，`inert` 全部摘除；Esc 后焦点交还汉堡。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 违规 0 处 0 类；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA`（含 ChapterBar 点目录跳转与当前章节跟随）/ `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与 §11.82 / §11.83 一致）。
+- 遗留：
+  - A4 未动：ChapterBar 触发器闭合时 `aria-controls="chapter-panel"` 仍指向不存在的元素（`toc.tsx:145` 是仅展开时才给）。
+  - 移动端抽屉仍无 `aria-controls` 与对话框语义（`role` / `aria-modal`），也未锁背景滚动；本批只做背景 inert。
+  - B / C / D 组（按下反馈覆盖面、搜索框焦点指示、选中态两套、圆角 5 档、两处对比度不足、暗色分隔线、`prefers-contrast` 无响应、`mobile-inline` 死代码）本批未动。
+  - 本批未做 git 写操作。
+
+## 11.85 按下反馈补齐：7 个文字型控件接上 :active scale(0.98)（批次 100）
+
+- 任务书：「接着修 B 组：给 .h-btn、.h-link、.h-more、.h-row-title、.h-feed、.h-course-name、.share-tool 补上按下反馈，改完照旧跑 check、build 和 7 个探针」。动因是上一轮 apple-design-skill 整站审查的 B1：站内已有 `.pressable` / `.chip` / `.btn-*` / `.apple-copy-btn` 的 `:active scale(0.98)`，这批控件按下毫无反应，同族两种手感。
+- 改动（`app/globals.css`）：
+  - 新增两组 `:active` 规则（紧跟 `.pressable:active`）：`:is(.h-btn, .h-link, .h-more, .h-feed, .share-tool):active { transform: scale(0.98) }` 与 `:is(.h-row-title, .h-course-name):active { transform: scale(0.98); transform-origin: left center }`。
+  - 7 条 transition 各加 `transform var(--duration-fast) var(--ease)`（`.h-course-name` 原本没有 transition，新增一条）。
+- 两处取值依据（实测得出，不是猜的）：
+  - `.h-row-title` 实测 932px、`.h-course-name` 593px，都是整栏宽的块级文字 —— 用默认的中心原点会让标题左边缘右移约 9px，所以这两条用 `transform-origin: left center`。
+  - `.h-course-name` 是 `<h3>`，里面那个 `<a>` 的 computed display 是 `inline` —— transform 对非替换行内盒无效，所以反馈挂在 h3 上（按下链接时祖先 h3 一并进入 `:active`）。
+- 实测（Playwright；hover 稳定后测 press，并拦截 click 避免测量过程跳转）：
+  - 7 个控件按下时 transform 均为 `matrix(0.98, 0, 0, 0.98, 0, 0)`，松手后回到 `none`。
+  - 内容宽的 5 个按下时几何对称收缩（`.h-btn` 宽 104→101.92、left 52→53.04）；两个整栏宽的左边缘位移 **0.00px**。
+  - 静态几何与改动前逐项一致（104×36 / 120×36 / 52×22 / 932×28 / 76×36 / 593×27），未引入任何布局变化。
+  - `prefers-reduced-motion: reduce` 下按下反馈仍生效（瞬时）。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 129 / 属性 170 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；缓动与属性计数比上一批多 7 / 7，即本批新增的 transform transition；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA` / `batchB`（含 `.share-tool` 复制失败路径）/ `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与前三批一致）。
+- 遗留：
+  - `.h-band-note a`（订阅区「邮箱」「GitHub」两条）仍无按下反馈 —— 不在本次任务书列表内。
+  - `.h-course-first a`（课程行「从「…」开始」）是 inline，同理未接。
+  - B 组其余（搜索框焦点指示只有 1px 底边、选中态两套、圆角 5 档）与 C / D 组本批未动。
+  - `public/sitemap.xml` 仍带着上一轮 build 写入的 `lastmod` 12-11 → 12-12（317 个 URL），非本批改动，未处理。
+  - 本批未做 git 写操作。
+
+## 11.86 焦点指示、选中态与圆角三处收敛（批次 101）
+
+- 任务书：「接着修 B 组剩下的三条：搜索框焦点指示加粗到和全站 2px 焦点环一致、选中态统一成一套、圆角收敛到 2–3 档，改完照旧跑 check、build 和 7 个探针」。
+- 改动（`app/globals.css`）：
+  - 搜索框焦点指示：`.field-rule` 加 `position: relative`；新增 `.field-rule::after`（1px 实条，`background: var(--color-primary)`，opacity 0→1）与 `.field-rule:focus-within::after`。1px border + 1px ::after 合成 2px。
+  - 选中态统一：`.chip-toggle[aria-pressed='true'] / [aria-current='page']` 的规则扩到 `.lab-chip[aria-pressed='true']` 与 `.lab-chip[aria-pressed='true']:hover`；删掉第 24 节里 `.lab-chip` 自己那条（红字 + 实心红边）。
+  - 圆角收敛：`--radius-sm`(6px) 的 11 处引用按角色拆到 `--radius-xs`(4px，标签类) 与 `--radius-md`(8px，表面类)；`--radius-2xs`(2px) 的 `.lab-ball` 收到 4px；`.code-copy` 补 4px（此前无圆角，实测 0px）；`.prose figure[data-rehype-pretty-code-figure] pre` 补 8px —— Tailwind Typography 的 `.prose pre` 默认 0.375rem，是唯一一处不在三档里的值。令牌注释同步写明实际只用 4 / 8 / 12 三档。
+- 两处取值依据：
+  - 焦点线用 `::after` 而不是加粗 border 或 box-shadow：加粗 border 会把下方内容整体顶下 1px；`box-shadow` 会被 `check:ui` 的 R4 判 FAIL（只准 `none` 或 `var(--shadow*)`）。写法与 `.link-underline::after` 同一套（absolute + bottom 定位 + 令牌色）。
+  - 选中态统一到「墨字 + 浅红底 + 35% 红边」而不是反过来：ui-lab 那套（红字 + 实心红边）在 lab-demo 的深一档底色上实测只有 4.21:1（需 4.5）。`.lab-chip[aria-pressed='true']:hover` 一并写进规则，是为了保住原有优先级 —— `.lab-chip:hover` 位置靠后，同权重下后写者胜，不带 `:hover` 的话选中态会被 hover 样式盖掉。
+- 实测：
+  - 搜索框：失焦强调色行数 0；聚焦强调色行数 **2**（像素数行，不是推断）；`::after` opacity 1 / bg rgb(200, 34, 23) / height 1px / bottom 0；包裹层高度 53.39 → 53.39，聚焦不改变布局。
+  - 选中态：两处 color / border / background 三项全等（`rgb(16, 16, 16)` / `1px solid rgba(200, 34, 23, 0.35)` / `rgba(200, 34, 23, 0.07)`）；未选中态仍可区分（底色与边框都不同）；hover 选中 chip 时选中态不被盖掉；ui-lab 选中态文字对比度 4.21:1 → **14.12:1**（像素实测背景 rgb(234, 219, 212)）。
+  - 圆角：24 个路由全站扫描，实际只剩 4px（618）/ 8px（87）/ 12px（37）三档，另有 2 个 `rounded-full` 圆形件（实测 28×28，宽高相等）。`.code-copy` 0px → 4px。
+  - 视觉复核（5 张实际渲染截图）：焦点线清晰、无错位；ui-lab 选中项与未选中项一眼可分且不显弱；卡片 8px 圆角无裁切；复制按钮 4px 与 12px 容器协调、未被容器圆角裁切。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 129 / 属性 170 / 语汇 11 / 颜色 103 / 动画引用 22 / 工具类 72 · 违规 0 处 0 类；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与前四批一致）。
+- 遗留：
+  - C 组两处对比度里，ui-lab 选中 chip 已随本批解决；`.lab-stage__label`（13px，4.2:1）与暗色代码注释（4.31:1）仍未动。
+  - 暗色分隔线（`rgba(230, 232, 236, 0.08)`，约 1.2:1）未动。
+  - D 组（`prefers-contrast` 无响应、`mobile-inline` 死代码）未动。
+  - `.h-band-note a` / `.h-course-first a` 仍无按下反馈（不在任务书列表内）。
+  - `public/sitemap.xml` 仍带着上一轮 build 写入的 `lastmod` 12-11 → 12-12，非本批改动，未处理。
+  - 本批未做 git 写操作。
+
+## 11.87 C 组：两处对比度抬过 4.5:1；暗色分隔线经实测已达标故未动（批次 102）
+
+- 任务书：「接着修 C 组：把 .lab-stage__label 和暗色代码注释的对比度提到 4.5:1 以上、暗色分隔线加到和亮色观感相当，改完照旧跑 check、build 和 7 个探针」。
+- 改动：
+  - `app/globals.css`：`.lab-stage__label` 的 `color: var(--faint)` → `var(--muted)`（亮色 `#696761` → `#55534e`；暗色 `#A8AEB9` → `#B7BDC8`）。
+  - `components/mdx-content.tsx`：rehype-pretty-code 的 `theme.dark` 由 `github-dark-dimmed` → `github-dark-default`；`app/globals.css` 里那条 Shiki 说明注释同步。
+- 取值依据（都是实测得出）：
+  - `.lab-stage__label` 原先 4.2:1 出在 `.lab-stage.is-on` 的 `--accent-dim` 底上（像素实测 `rgb(234,219,212)`），换 `--muted` 后 5.70:1。
+  - 暗色注释 4.31:1 的根因在主题，不在代码面：`github-dark-dimmed` 的注释色 `#768390` 在它**自带**底色 `#22272e` 上只有 3.87:1，本站把代码带压到 `#1B1E24` 才勉强到 4.31:1 —— 继续调暗 `--demo-bg` 只会更弱，所以换主题。
+  - **踩过的坑**：先试了 `github-dark`，它的注释色是旧版 `#6a737d`，比 dimmed 更暗，在 `#1B1E24` 上约 3.47:1，比原来更差，已改回并换成 `github-dark-default`（`#8b949e`）。教训是验证必须取**带注释**的代码块：首批取样页 `/posts/agent-roadmap-40-days/` 恰好没有注释，测出 6.28:1 的假通过。
+  - 主题里比注释更暗的只有 `#161b22`（1.04:1），它是 `markup.ignored` / `markup.untracked` 的前景、配 `#79c0ff` 底色使用，站内不出现；所以注释仍是全站最暗的代码令牌。
+- 暗色分隔线：**未改，原判据不成立**。实测（首页第二行 `.h-row` 底边，像素取样 + 三项指标）：
+  - 亮色 `rgba(16,16,16,0.06)` → 像素 `rgb(233,232,228)` / 底 `rgb(246,245,241)`：WCAG **1.124:1**、ΔL\* 4.54、RGB 差 39。
+  - 暗色 `rgba(230,232,236,0.08)` → 像素 `rgb(35,36,40)` / 底 `rgb(18,20,24)`：WCAG **1.189:1**、ΔL\* 7.97、RGB 差 49。
+  - 暗色三项都**已经比亮色更重**。原结论是拿暗色的 `--line-faint` 去比亮色的 `--line`(`#d6d4cd`) —— 两个不同的令牌，而 `.h-row` 两个主题用的都是 `--line-faint`。再往上加只会让暗色比亮色更重，与「和亮色观感相当」相反。
+- 实测（像素法：字设 `transparent` → 截图 → canvas 读底色；代码块取 `/learn/backend/day-01/`，即带注释的那页）：
+  - 暗色：注释 `rgb(139,148,158)` / 底 `rgb(27,30,36)` = **5.43:1**（原 4.31:1）；全页 8 种令牌色里最差就是它，其余 6.62–14.13:1。
+  - 亮色：注释 `rgb(139,148,158)` / 底 `rgb(22,22,22)` = **5.88:1**；最差同样是注释，其余 7.18–16.30:1。
+  - `.lab-stage__label`：亮色 is-on **5.70:1**（原 4.2:1）、非 is-on 6.39:1；暗色 is-on 6.12:1、非 is-on 7.73:1；4 个标签全部 ≥4.5。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 违规 0 处 0 类；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与前五批一致）。
+- 遗留：
+  - 暗色分隔线是否仍要再抬（会高于亮色）—— 等用户定。
+  - 代码块配色换成了 `github-dark-default`，比 dimmed 亮一档，两个主题下的代码块外观都变了（站内已复核可读）；若想保留更暗的观感，只能改 `--demo-bg` 或传自定义主题对象。
+  - D 组未动；`.h-band-note a` / `.h-course-first a` 仍无按下反馈。
+  - `public/sitemap.xml` 仍带着 build 写入的 `lastmod` 12-11 → 12-12，非本批改动，未处理。
+  - 本批未做 git 写操作。
+
+## 11.88 代码块换回 dimmed 观感：自定义主题对象只抬注释色（批次 103）
+
+- 任务书：「1. 暗色分隔线不抬了，保持现状。2. 代码块配色换回更暗的观感，请调整 --demo-bg 或传自定义主题对象实现。改完照旧跑 check、build 和 7 个探针。」
+- 改动（`components/mdx-content.tsx`）：
+  - 新增 `import githubDarkDimmed from 'shiki/themes/github-dark-dimmed.mjs'` 与 `githubDarkDefault`。
+  - 新增模块级 `codeThemeDark`：以 dimmed 为底（`{ ...githubDarkDimmed }`），只把 scope 含 `comment` 的那条规则的前景换成 default 主题自己的注释色；`theme.dark` 由字符串 `'github-dark-default'` 换成这个对象。
+  - `app/globals.css` 那条 Shiki 说明注释同步回 dimmed。
+- 两条路为什么选「自定义主题对象」而不是调 `--demo-bg`：
+  - 调暗 `--demo-bg` 要压到相对亮度 ≤ 0.01013 才够 4.5:1，实测得压到 `#161616` 一档；可暗面画布是 `#121418`，代码面与画布的 RGB 差会从 31 掉到 8，代码块会从「一块深面」退化成「只有一条边框的框」。
+  - 自定义主题对象保住 `--demo-bg`(`#1B1E24`) 与 dimmed 的全部 49 条规则，只有注释色变。
+  - 色号不写死：`check:ui` 的 R5 会判 TSX 里的颜色字面量违规（注释会被扫描器剥掉，所以注释里可以写），两个色都从主题对象里读 —— 抬亮色取 `githubDarkDefault` 的注释规则前景，匹配条件用 scope 含 `comment`，不引入任何字面量。
+- 实测（像素法；取样页 `/learn/backend/day-01/`，即带注释的那页）：
+  - `data-theme` 回到 `github-dark-dimmed github-light`；关键字 `#f47067`、`int` `#6cb6ff`、`UserCreate` `#f69d50` 等全部是 dimmed 原色。
+  - 注释 `rgb(139,148,158)`：暗面 **5.43:1**、亮面 **5.88:1**（改前暗面 4.31:1 实测、亮面 4.67:1 按令牌计算）。
+  - 8 种令牌色里最差仍是注释；次差是 dimmed 的 `#f47067`，暗面 5.85:1 / 亮面 6.34:1。
+- 闸门基线：`npm run typecheck` rc=0；`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 颜色 103，计数与上一批一致，说明新增代码里没有色号字面量 · 违规 0 处 0 类；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与前六批一致）。
+- 遗留：
+  - 暗色分隔线按用户决定保持现状（暗面 1.189:1 已高于亮面 1.124:1，不再调整）。
+  - dimmed 里另有一条同样用注释灰的规则 `brackethighlighter.*`（第 46 条）未抬 —— 这些 scope 只有编辑器的括号高亮器会命中，站内 Shiki 渲染不产生，实测 8 种令牌色里也没有它。
+  - D 组未动；`.h-band-note a` / `.h-course-first a` 仍无按下反馈。
+  - `public/sitemap.xml` 仍带着 build 写入的 `lastmod` 12-11 → 12-12，非本批改动，未处理。
+  - 本批未做 git 写操作。
+
+## 11.89 D 组：prefers-contrast 有响应 + 目录 mobile-inline 死代码清除（批次 104）
+
+- 任务书：「接着修 D 组：让 prefers-contrast 有响应、清掉 mobile-inline 死代码，改完照旧跑 check、build 和 7 个探针。」
+- 改动一：`app/globals.css` 末尾新增第 28 节 `@media (prefers-contrast: more)`，只覆盖令牌、不新增任何色号：
+  - `--line-faint` → `--color-border-default`（发丝线 1.12 / 1.19:1 → 2.21 / 2.13:1）；
+  - `--color-border-subtle` → `--color-border-default`（普通边框 1.36 / 1.46:1 → 2.21 / 2.13:1）—— 只抬发丝线会出现「发丝线比边框还重」的倒挂，所以一起抬；
+  - `--line-strong` → `--color-border-strong`，三级边框仍然分得出层次；
+  - `--color-text-muted` / `--color-text-faint` → `--color-text-secondary`（三级文字抬到二级）；
+  - `--color-focus-ring` → `--color-primary`（半透明焦点环换实色）；
+  - 暗面 `--shadow-card` / `--shadow-card-hover` / `--shadow-pop` → `--shadow-hairline-strong`（柔光投影换实线边框）。
+- 改动二：`components/toc.tsx` 清掉 `mobile-inline` 死代码：
+  - 删掉 `type Variant`、整个 `variant` prop、`isOpen` state、`triggerRef`、`closePanel`、`panelId`、`showDesktop` / `showMobile`，以及页首折叠那一整段标记（触发按钮 + 面板 + Esc 收起 + 焦点交还）。
+  - `TableOfContents` 变成无 prop 的纯侧栏组件；两个调用方（`components/learn/lesson-view.tsx`、`app/posts/[slug]/page.tsx`）的 `variant="desktop"` 一并去掉；随之不再使用的 `useState` 与 `IconChevronDown` import 也删了。
+- 为什么整段删而不只是删 `'mobile-inline'` 这个字面量：两个调用方都传 `variant="desktop"`，`showMobile` 恒为 false，那段页首折叠标记从来没有渲染过 —— 只删字面量会留下一段仍然不可达的 JSX。窄屏的目录定位本来就由常驻吸顶的 ChapterBar 承担（它复用同一个 `TocList` 与同一个单例扫描器），删掉不丢功能。
+- 实测（Playwright `emulateMedia({ contrast })`，像素法量分隔线与文字）：
+  - 默认档 `matchMedia=false`：令牌与改动前逐项一致，分隔线 1.124 / 1.189:1、`.h-row-tags` 5.18 / 8.27:1。
+  - `contrast=more` `matchMedia=true`：分隔线 **2.207 / 2.134:1**、`.h-row-tags` **7.04 / 9.77:1**；`--color-focus-ring` 变实色；暗面 `--shadow-card` 由 `0 2px 8px rgba(6,8,13,0.42), 0 16px 40px rgba(6,8,13,0.28)` 变为 `inset 0 0 0 1px #454C59`。
+  - 目录：1440px 侧栏存在且可见、14 条目，页首折叠面板与按钮都不存在；390px 侧栏按 `xl:hidden` 隐藏、同样没有折叠面板；两档控制台错误 0。
+- 闸门基线：`npm run typecheck` rc=0；`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 颜色 103 不变，新增段全是 `var()` 引用 · 工具类 72 → 69，删掉的折叠面板带走了 3 处 Tailwind 工具类 · 违规 0 处 0 类；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与前七批一致）。
+- 遗留：
+  - `prefers-contrast: less` 与 `custom` 未响应（`more` 是无障碍上真正有意义的那一档；`less` 要另做一套降对比设计，不在本次任务书内）。
+  - `forced-colors`（Windows 高对比模式）仍未处理。
+  - 暗色分隔线按 §11.88 的决定保持现状。
+  - `public/sitemap.xml` 仍带着 build 写入的 `lastmod` 12-11 → 12-12，非本批改动，未处理。
+  - 本批未做 git 写操作。
+
+## 11.90 Windows 高对比模式（forced-colors）落地（批次 105）
+
+- 任务书：「接着把 forced-colors（Windows 高对比模式）也做掉，改完照旧跑 check、build 和 7 个探针。」
+- 改动：`app/globals.css` 末尾新增第 29 节 `@media (forced-colors: active)`，只写系统色关键字，不新增任何色号：
+  - 投影边框 → inset outline：`:where(.surface, .overlay, .plate, .seriesnav, .prose img, .prose table):not(:focus-visible)` 加 `outline: 1px solid CanvasText; outline-offset: -1px`（outline 不进布局，零位移）；
+  - 选中态 → 系统高亮色：`.chip-toggle[aria-pressed='true']` / `[aria-current='page']`、`.lab-chip[aria-pressed='true']`（含 `:hover`）、`.apple-filter[aria-pressed='true']`、`.apple-pagination__item[aria-current='page']` 改 `background: Highlight; color: HighlightText; border-color: Highlight`。
+- 先量后改（`emulateMedia({ forcedColors })`；「改动前」是在同一构建里注入样式把这条规则关掉量的，避免为取基线再构建一次）：
+  - 改动前 `forced-colors: active` 下 `.prose table` 的 `box-shadow` 被强制成 `none`，上边缘 7 行像素全白、与外部差值 **0** —— 表格外框整圈消失；`.plate` 同样没有轮廓（差值只来自图版里的图片内容）。
+  - 选中与未选中 chip 像素完全一样（底色差 0、边框差 0）—— 选中态不可分辨。
+  - 改动后：表格与图版上边缘出现 `rgb(0,0,0)` 一行（差值 765 / 399）；选中 chip 底 `rgb(55,0,110)`、边 `rgb(55,0,110)`，未选中底 `rgb(255,255,255)`、边 `rgb(0,0,0)`，底色差 **600**、边框差 **165**。
+- 三处实测确认「不用动」：
+  - 按钮：`.h-btn` 在 forced-colors 下的边框是 `1px solid rgb(0,0,159)` —— 站内按钮是 `1px solid transparent` 或令牌色，transparent 也会被强制成系统色，所以按钮本来就显形。
+  - 焦点环：站内是全局 `:focus-visible { outline: 2px … }`，forced-colors 下被强制成系统色但仍然可见；搜索框 input 的 Tailwind `outline-none` 是 `2px solid transparent`，实测聚焦时变成 `2px solid rgb(55,0,110)`，同样显形。
+  - 目录激活项 `.toc-link.is-active` 与 `.idx a[aria-current='page']` 靠字重区分，字重不受影响。
+- 焦点环不能让新规则盖掉：`outline` 规则带 `:not(:focus-visible)`。注入元素实测：未聚焦的 `.surface` 拿到 `1px solid rgb(0,0,0)` / offset -1px；键盘聚焦时该规则**不命中**，焦点环仍是 `2px solid rgb(55,0,110)` / offset 2px。
+- 遗留（只登记、未改）：
+  - 阅读进度条 `.read-rule`（1px 轨道 + 1px 填充）轨道与填充被强制成同色，进度读不出来 —— 百分比数字就在旁边，信息没丢。
+  - `prefers-contrast: less` / `custom` 仍未响应（§11.89 已登记）。
+  - 一处 `forced-color-adjust: none` 都没用：站内没有「颜色本身就是信息」的图形（进度条、代码块、插画都能靠系统色表达）。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 颜色 103 不变，新增段全是系统色关键字 · 工具类 69 · 违规 0 处 0 类；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与前八批一致）。
+- 遗留：`public/sitemap.xml` 仍带着 build 写入的 `lastmod` 12-11 → 12-12，非本批改动，未处理；本批未做 git 写操作。
+
+## 11.91 最后三处遗留：forced-colors 进度条 + 两条行内链接的按下反馈（批次 106）
+
+- 任务书：「接着把剩下几处遗留也做掉：forced-colors 下的阅读进度条、.h-band-note a 和 .h-course-first a 的按下反馈，改完照旧跑 check、build 和 7 个探针。」
+- 改动一（forced-colors 进度条，`app/globals.css` 第 29 节）：`.read-rule` 轨道给 `GrayText`、`.read-rule__fill` / `.read-rule__fill--ink` 填充给 `Highlight`；第 29 节注释里那句「不动，只登记」同步改掉。
+- 改动二（`.h-band-note a` 按下反馈）：`display: inline-block` + `transition` 补 `transform` + `:active { transform: scale(0.98) }`。transform 对非替换行内盒无效，必须先离开 inline；这两条是短链（「邮箱」「GitHub」），不会折行。
+- 改动三（`.h-course-first` 按下反馈）：反馈挂在父级 `<p>` 上，用 `:has(a:active)` + `transform-origin: left center`。不改 `display` 的原因：课程标题可能很长会折行，`inline-block` 会让它整块换行甚至横向溢出；用 `:has(a:active)` 而不是父级 `:active` 的原因：父级自身的 `:active` 会连段落右侧空白一起触发，那是假反馈。
+- 实测（像素法 + 按下模拟，click 被拦截避免测量过程跳转）：
+  - 几何（1440 与 390 双档，改前/改后同一脚本各量一次）：2 段 `.h-band-note` 与 5 段 `.h-course-first` 的 p 盒子 x/y/w/h **逐项一致**；两条短链的 x 与宽度也一致。变的只有两条短链自己的盒子：`inline` → `inline-block`，高度 17px → 23.39px（行高），点击热区随之变高。
+  - 视觉零变化：`.h-band-note` 整段（530×23）截图，inline-block 与注入回 inline 的差异像素数 = **0**。
+  - `.h-band-note a` 按下 `matrix(0.980596, …)`（过渡中；reduce 档下是精确的 `matrix(0.98, 0, 0, 0.98, 0, 0)`），松手回到 1。
+  - `.h-course-first` 按在链接上：`matrix(0.980273, …)`、原点 `0px 11.1953px`（左中）、`:has(a:active)=true`；**按在段落右侧空白：`transform: none`、`:has(a:active)=false`** —— 假反馈没有出现。
+  - 进度条（`/posts/agent-roadmap-40-days/`，滚到 50%）：默认档轨道 `rgb(169,167,160)` / 填充 `rgb(200,34,23)`、差 301（未变）；forced-colors 下改动前轨道与填充都是 `rgb(255,255,255)`、差 **0**，改动后轨道 `rgb(96,0,0)`（GrayText）/ 填充 `rgb(55,0,110)`（Highlight）、差 **151**。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 缓动 129 → 131、属性 170 → 172，即本批新增的两条 transform transition · 颜色 103 不变 · 工具类 69 · 违规 0 处 0 类；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与前九批一致）。
+- 遗留：
+  - `prefers-contrast: less` / `custom` 仍未响应（§11.89 登记）。
+  - `.h-band-note a` 的点击热区从 17px 变成 23.39px（行高），段落布局与视觉零变化 —— 这是离开 inline 的必然代价。
+  - `public/sitemap.xml` 仍带着 build 写入的 `lastmod` 12-11 → 12-12，非本批改动，未处理。
+  - 本批未做 git 写操作。
+
+## 11.92 prefers-contrast 的 less 与 custom 两档（批次 107）
+
+- 任务书：「接着把 prefers-contrast: less 和 custom 也做掉，改完照旧跑 check、build 和 7 个探针。」
+- 先确认浏览器怎么报这两档：Playwright 的 `emulateMedia` 只认 `more`，改用 CDP `Emulation.setEmulatedMedia` 才能命中 `less` 与 `custom`；并且实测 **`custom` 命中时 `forced-colors` 不打开** —— 所以第 29 节那条补 outline 的规则不能照搬到 `custom`。
+- 改动（`app/globals.css` 末尾新增第 30 节）：
+  - `less`：`:root` 与 `.dark` 各把两级最重的结构线降一档 —— `--rule` → `--color-border-default`、`--line-strong` → `--color-border-subtle`。文字一档不动（`--faint` 在 surface-2 上只有 4.66:1，再降就掉出 AA）；强调色不动（它是交互与焦点的可辨识度来源）；发丝线 `--line-faint` 不动（本来就只剩 1.1:1，再降就看不见）。
+  - `custom`：把「靠颜色表意」的两处让位给系统调色板 —— 选中态（chip / lab-chip / apple-filter / 分页当前页）用 `Highlight` / `HighlightText`，进度条轨道 `GrayText`、填充 `Highlight`。故意不加第 29 节的 outline：那条是为补 forced-colors 抹掉的 box-shadow，而 `custom` 单独命中时 box-shadow 还在，加了会变双边框。
+- 实测：
+  - 令牌（CDP 模拟，亮 / 暗）：默认 `--rule` `#101010` / `#DADEE5`、`--line-strong` `#a9a7a0` / `#454C59`；`less` 降到 `#a9a7a0` / `#454C59` 与 `#d6d4cd` / `#2E333D`；文字令牌 `--faint` / `--muted` 三档完全一致。
+  - 渲染出来的边框对比度（`/ui-lab/` 未选中 chip 的边框 vs 底）：亮 2.00:1 → **1.23:1**，暗 1.69:1 → **1.15:1**。
+  - `custom`：选中 chip 的 `background` 变 `rgb(0,120,212)`（Highlight）、`color` 变 `rgb(255,255,255)`（HighlightText）；进度条轨道 `rgb(109,109,109)` / 填充 `rgb(0,120,212)`，已填充与未填充像素差 223（默认档 301）。
+  - 无双边框（`/about/` 的 `.plate`）：默认与 `custom` 下都是 `box-shadow` 有、`outline: 3px none`；只有 `forced-colors: active` 下才是 `box-shadow: none` + `outline: 1px solid`。
+  - `more` 档回归：亮 `--line-strong` `#101010`、`--line` `#a9a7a0`、`--faint` `#55534e`，与 §11.89 一致。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 131 个源文件 · 22 个 @keyframes · 颜色 103 不变，新增段全是 `var()` 与系统色关键字 · 工具类 69 · 违规 0 处 0 类；emoji 通过；eslint 仅 `yearIdx` 一条存量 warning）；`npm run build` rc=0，Pagefind 330 页，产物审计 1187 文件通过。
+- 实机验证（服务 8126）：`batchA` / `batchB` / `batchC` / `batchD` / `batchE` 全部 PASS、`zm-interact` 全部通过、`batchF-shots` rc=0（`heroBottom` 526、`h1Top` 287、`rowTops` [673, 805, 937]、首屏起 2 行，与前十批一致）。
+- 遗留：
+  - `less` 只降结构线、不降文字 —— 这是刻意的：文字再降一档就掉出 AA。
+  - `custom` 只接管「靠颜色表意」的两处，没有整站换系统色；整站换色会让站点在自己的亮/暗主题里出现系统默认色，风险大于收益。
+  - `public/sitemap.xml` 仍带着 build 写入的 `lastmod` 12-11 → 12-12，非本批改动，未处理。
+  - 本批未做 git 写操作。
