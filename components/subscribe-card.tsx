@@ -83,17 +83,21 @@ export function SubscribeCard({ bare = false }: { bare?: boolean }) {
         </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
-        <a href={basePathUrl('/rss.xml')} className="text-ds-accent-text underline underline-offset-[3px]">
-          RSS
-        </a>
-        <a href={basePathUrl('/atom.xml')} className="text-ds-accent-text underline underline-offset-[3px]">
-          Atom
-        </a>
-        <a href={basePathUrl('/feed.json')} className="text-ds-accent-text underline underline-offset-[3px]">
-          JSON Feed
-        </a>
-      </div>
+      {/* bare：订阅页下面已经有「三个地址」一节列出三个完整 URL，这里的三条同名链接
+          就是同一件事说两遍 —— 嵌进页里时摘掉，只留「复制 RSS 地址」这一个动作。 */}
+      {!bare && (
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
+          <a href={basePathUrl('/rss.xml')} className="text-ds-accent-text underline underline-offset-[3px]">
+            RSS
+          </a>
+          <a href={basePathUrl('/atom.xml')} className="text-ds-accent-text underline underline-offset-[3px]">
+            Atom
+          </a>
+          <a href={basePathUrl('/feed.json')} className="text-ds-accent-text underline underline-offset-[3px]">
+            JSON Feed
+          </a>
+        </div>
+      )}
 
       {/* 容器常驻 DOM、只在文本变化时播报；成功与失败都要念出来。 */}
       <p className="sr-only" role="status" aria-live="polite">

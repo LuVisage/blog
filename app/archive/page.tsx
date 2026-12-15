@@ -39,8 +39,11 @@ export default function ArchivePage() {
         const yearCount = months.reduce((sum, month) => sum + month.posts.length, 0)
         return (
           <section key={year} className="mt-12">
-            <h2 className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
-              {year} · {yearCount} 篇
+            {/* 年份是这一页的一级分组：原先和月份一样是 12.5px mono 灰字，年 / 月 / 条目
+                三级全平，滚动时没有喘息点。年份提到 19px 墨色，计数留在 mono 小字里。 */}
+            <h2 className="flex items-baseline gap-3 text-[19px] font-semibold text-ds-ink tabular-nums">
+              {year}
+              <span className="font-mono text-[12.5px] font-normal text-ds-ink-3">{yearCount} 篇</span>
             </h2>
             {months.map(({ month, posts }) => (
               <div key={month} className="mt-6">

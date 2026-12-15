@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { format, parseISO } from 'date-fns'
-import { IconX } from '@tabler/icons-react'
+import { IconBookmark, IconX } from '@tabler/icons-react'
 import { isStorageAvailable, readBookmarks, removeBookmark, subscribeBookmarks } from '@/lib/bookmarks'
 import type { PostMeta } from '@/lib/posts'
 
@@ -108,14 +108,18 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
   } else if (items.length === 0) {
     body = (
       <div ref={emptyRef}>
-        <p className="mt-8 border-t border-ds-line pt-8 text-[15px] leading-[1.8] text-ds-ink-2">
-          收藏夹还是空的。文章页的「收藏」按钮会把文章存进当前浏览器，不需要账号，也不会上传任何数据。
-        </p>
-        <p className="mt-4">
-          <Link href="/posts" className="text-[15px] text-ds-accent-text underline underline-offset-[3px]">
+        {/* 空状态原先只有一段字 + 一条下划线链接，而且那段字把页头副题「不需要账号、
+            不会同步到别的设备」又说了一遍。给一枚图标、一句不重复的话、一个按钮级入口。 */}
+        <div className="mt-8 border-t border-ds-line pt-8">
+          <IconBookmark size={24} strokeWidth={1.5} aria-hidden="true" className="text-ds-ink-3" />
+          <p className="mt-3 text-[15px] leading-[1.8] text-ds-ink-2">还没有收藏。在文章页点「收藏」，文章就会出现在这里。</p>
+          <Link
+            href="/posts"
+            className="mt-5 inline-flex min-h-11 items-center rounded-ds-1 border border-ds-line-strong bg-ds-surface px-4 text-[14px] text-ds-ink transition-colors duration-200 hover:border-ds-ink-3"
+          >
             去读文章
           </Link>
-        </p>
+        </div>
       </div>
     )
   } else {

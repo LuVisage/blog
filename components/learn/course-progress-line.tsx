@@ -18,8 +18,10 @@ export function CourseProgressLine({ course, total }: { course: CourseId; total:
       <div className="ds-progress" aria-hidden="true">
         <span className="ds-progress__fill" style={{ transform: `scaleX(${total ? done / total : 0})` }} />
       </div>
+      {/* 与首页课程卡同一套说法（§11.108）：「未开始」三个字既不比数字多出信息，
+          又和元数据一样重，读者分不清它是状态还是注脚。 */}
       <p className="mt-2 font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
-        {done > 0 ? `已完成 ${done}/${total}` : '未开始'}
+        已读 {done}/{total}
       </p>
     </div>
   )

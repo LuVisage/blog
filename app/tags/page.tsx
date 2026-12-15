@@ -31,9 +31,13 @@ export default function TagsPage() {
         <ul className="mt-12 grid gap-x-8 sm:grid-cols-2">
           {tags.map(({ tag, count }) => (
             <li key={tag}>
+              {/* 有两篇以上的标签是这页真正的入口：原先 26 个标签同一字号同一灰度，
+                  读起来像一张财务报表，高频标签和长尾标签分不开。 */}
               <Link
                 href={`/tags/${tag}`}
-                className="flex min-h-11 items-baseline justify-between gap-4 border-b border-ds-line py-3 text-[15px] text-ds-ink-2 transition-colors duration-200 hover:text-ds-ink"
+                className={`flex min-h-11 items-baseline justify-between gap-4 border-b border-ds-line py-3 text-[15px] transition-colors duration-200 hover:text-ds-ink ${
+                  count > 1 ? 'font-semibold text-ds-ink' : 'text-ds-ink-2'
+                }`}
               >
                 <span>{tag}</span>
                 <span className="flex-none font-mono text-[12.5px] text-ds-ink-3 tabular-nums">{count}</span>
