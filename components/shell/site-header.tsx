@@ -126,7 +126,7 @@ export function SiteHeader() {
             aria-expanded={open}
             aria-controls="ds-mobile-nav"
             aria-label={open ? '关闭菜单' : '打开菜单'}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-ds-1 border border-ds-line text-ds-ink transition-colors duration-200 hover:border-ds-line-strong lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-ds-1 text-ds-ink-2 transition-colors duration-200 hover:text-ds-ink lg:hidden"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

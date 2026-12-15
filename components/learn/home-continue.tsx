@@ -50,23 +50,29 @@ export function HomeContinue({ courses }: { courses: ContinueCourse[] }) {
   const label = allDone ? '全部读完' : completed > 0 ? '继续学习' : '从第 0 天开始'
 
   return (
-    <section className="mt-12 rounded-ds-2 border border-ds-line p-5 sm:p-6" aria-label="继续学习">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <p className="text-[17px] font-semibold text-ds-ink">{label}</p>
-        <p className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
-          第 {index} 课 / 共 {total} 课
-        </p>
+    /* 标题块 / 进度 / 主行动三块在 DOM 里按「先读完再动手」排：窄屏自然就是这个顺序。
+       桌面端用显式网格位把按钮提到右上角，与标题并排 —— 通栏卡片里把按钮丢到进度条
+       那一行的最右端，中间会空出一大块，重心塌到左下。 */
+    <section
+      className="mt-12 grid gap-4 rounded-ds-2 border border-ds-line bg-ds-surface p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-x-8 sm:gap-y-5 sm:p-6"
+      aria-label="继续学习"
+    >
+      <div className="min-w-0 sm:col-start-1 sm:row-start-1">
+        <p className="font-mono text-[12.5px] tracking-[.02em] text-ds-ink-3">{label}</p>
+        <h2 className="mt-2 text-[20px] leading-[1.35] font-semibold text-ds-ink sm:text-[22px]">{course.name}</h2>
+        {weekTitle && <p className="mt-1 text-[14px] text-ds-ink-2">{weekTitle}</p>}
       </div>
-      <p className="mt-1 text-[14px] text-ds-ink-2">
-        {course.name}
-        {weekTitle ? ` · ${weekTitle}` : ''}
-      </p>
-      <div className="ds-progress mt-4" aria-hidden="true">
-        <span className="ds-progress__fill" style={{ transform: `scaleX(${total ? completed / total : 0})` }} />
+      <div className="sm:col-span-2 sm:row-start-2">
+        <div className="ds-progress" aria-hidden="true">
+          <span className="ds-progress__fill" style={{ transform: `scaleX(${total ? completed / total : 0})` }} />
+        </div>
+        <p className="mt-2 font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+          第 {index} 课 / 共 {total} 课{completed > 0 ? ` · 已读 ${completed}` : ''}
+        </p>
       </div>
       <Link
         href={lessonHref(course.id, target.slug)}
-        className="mt-5 inline-flex min-h-11 items-center rounded-ds-1 bg-ds-accent px-4 text-[14px] font-medium text-ds-on-accent transition-transform duration-200 active:scale-[.98]"
+        className="inline-flex min-h-11 items-center justify-center justify-self-start rounded-ds-1 bg-ds-accent px-5 text-[14px] font-medium text-ds-on-accent transition-transform duration-200 active:scale-[.98] sm:col-start-2 sm:row-start-1"
       >
         {completed > 0 ? '继续' : '开始'}
       </Link>

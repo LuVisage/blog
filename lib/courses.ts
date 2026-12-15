@@ -28,6 +28,21 @@ export const COURSE_NAMES: Record<CourseId, string> = {
   csp: 'CSP 认证 20 天冲刺',
 }
 
+/**
+ * 课程一句话简介。首页卡片与 `/learn` 共用这一份 —— 两处各写一份会漂移
+ * （`COURSE_NAMES` 的注释记着同一种病）。
+ */
+export const COURSE_TAGLINES: Record<CourseId, string> = {
+  devtool:
+    '按需查阅的工具手册：只有「新机起步」5 篇（Git、Python 环境、VSCode、终端）建议顺序读，其余遇到什么查什么。',
+  ml: '零基础到 Transformer 与大语言模型的完整主线：Week00 补编程与数学直觉，Week01–06 传统机器学习，Week07 起手写神经网络，一路到 CV 实战与生成模型。',
+  backend:
+    '把模型变成服务的那段路：类型注解与测试、FastAPI 与 SSE 流式输出、PostgreSQL 与 Redis、Docker 部署，最后是向量检索与 RAG 工程化。',
+  agent:
+    '一份跟着敲过的学习笔记搬上网页：LangChain 组件、RAG 与向量库、LangGraph 图编程、MCP 与多智能体，最后到带界面的毕业项目。',
+  csp: '写给自己的工作备考计划：第一周找回手感把 T1/T2/T3 焊死，第二周补图论、DP 与数据结构，第三周攻真题加两套全真模拟。',
+}
+
 /** `day` entries are the sequenced lessons; `reference` entries stand beside them. */
 export type PageKind = 'day' | 'reference'
 

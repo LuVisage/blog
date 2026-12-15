@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { siteUrl } from '@/lib/constants'
-import { COURSES, getCurriculumStats, type CourseId } from '@/lib/curriculum'
+import { COURSES, COURSE_IDS, getCurriculumStats } from '@/lib/curriculum'
+import { COURSE_NAMES, COURSE_TAGLINES } from '@/lib/courses'
 import { CourseProgressLine } from '@/components/learn/course-progress-line'
 
 export const metadata: Metadata = {
@@ -15,37 +16,25 @@ export const metadata: Metadata = {
  * Shelf order is the recommended learning path: tools first, then the model
  * theory, then turning models into services, then the Agent capstone. CSP is
  * the independent exam track and rides at the end.
+ *
+ * 名称与简介读 lib/courses 的 COURSE_NAMES / COURSE_TAGLINES —— 首页卡片用的是同一份，
+ * 两处各写一份会漂移。
  */
-const CARDS: { course: CourseId; name: string; tagline: string }[] = [
-  {
-    course: 'devtool',
-    name: '工具箱 · 开发工具链',
-    tagline: '按需查阅的工具手册：只有「新机起步」5 篇（Git、Python 环境、VSCode、终端）建议顺序读，其余遇到什么查什么。Docker、pytest、数据库工具等与三门课程互为手册与实战。',
-  },
-  {
-    course: 'ml',
-    name: '机器学习与深度学习 17 周',
-    tagline: '零基础到 Transformer 与大语言模型的完整主线：Week00 补编程与数学直觉，Week01–06 传统机器学习，Week07 起手写神经网络，一路到 CV 实战与生成模型。',
-  },
-  {
-    course: 'backend',
-    name: 'Python 工程化与后端实战',
-    tagline: '把模型变成服务的那段路：类型注解与测试、FastAPI 与 SSE 流式输出、PostgreSQL 与 Redis、Docker 部署，最后是向量检索与 RAG 工程化。',
-  },
-  {
-    course: 'agent',
-    name: '从零到生产级 Agent',
-    tagline: '一份跟着敲过的学习笔记搬上网页：LangChain 组件、RAG 与向量库、LangGraph 图编程、MCP 与多智能体，最后到带界面的毕业项目。',
-  },
-  {
-    course: 'csp',
-    name: 'CSP 认证 20 天冲刺',
-    tagline: '写给自己的工作备考计划：第一周找回手感把 T1/T2/T3 焊死，第二周补图论、DP 与数据结构，第三周攻真题加两套全真模拟。',
-  },
+const PATH_STEPS: { course: (typeof COURSE_IDS)[number]; note: string }[] = [
+  { course: 'devtool', note: '只有「新机起步」几篇是所有课程的前置，其余按需查。' },
+  { course: 'ml', note: '补齐模型原理。' },
+  { course: 'backend', note: '把模型装进服务。' },
+  { course: 'agent', note: '把前两块拼成生产级项目。' },
+  { course: 'csp', note: '独立的备考线，随时可以插进来。' },
 ]
 
 export default function LearnPage() {
-  const courses = CARDS.map((card) => ({ ...card, stats: getCurriculumStats(card.course) }))
+  const courses = COURSE_IDS.map((id) => ({
+    course: id,
+    name: COURSE_NAMES[id],
+    tagline: COURSE_TAGLINES[id],
+    stats: getCurriculumStats(id),
+  }))
   const totalLessons = courses.reduce((sum, c) => sum + c.stats.lessons, 0)
   const totalMinutes = courses.reduce((sum, c) => sum + c.stats.minutes, 0)
 
@@ -66,10 +55,28 @@ export default function LearnPage() {
           推荐学习路径
         </h2>
         <p className="mt-3 max-w-measure text-[14px] leading-[1.7] text-ds-ink-2">
-          想走「AI 应用工程师」这条路，按下面的顺序推进，知识点是一条线接一条线的：<strong>工具箱</strong>
-          里只有「新机起步」几篇是所有课程的前置，其余按需查；<strong>机器学习与深度学习 17 周</strong>
-          补齐模型原理；<strong>Python 工程化与后端实战</strong>把模型装进服务；最后<strong>Agent 课</strong>
-          把前两块拼成生产级项目。<strong>CSP 冲刺</strong>是独立的备考线，随时可以插进来。跨课程的统一术语见{' '}
+          想走「AI 应用工程师」这条路，按下面的顺序推进，知识点是一条线接一条线的。
+        </p>
+        {/* 早先这里是一段六百字的密排段落，加粗词埋在句子里没人读；改成编号步骤，
+            顺序本身就是这一节要传达的信息。 */}
+        {/* 列表用整幅宽度而不是 measure：measure 只有 680px，扣掉编号与课程名两列后
+            说明只剩三百多字宽、五行里三行要折行，行高参差。 */}
+        <ol className="mt-5 border-b border-ds-line">
+          {PATH_STEPS.map((step, i) => (
+            <li
+              key={step.course}
+              className="flex flex-col gap-1 border-t border-ds-line py-3 sm:flex-row sm:items-baseline sm:gap-6"
+            >
+              <span className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums sm:w-8 sm:flex-none">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="font-medium text-ds-ink sm:w-56 sm:flex-none">{COURSE_NAMES[step.course]}</span>
+              <span className="text-[14px] leading-[1.7] text-ds-ink-2">{step.note}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 max-w-measure text-[14px] leading-[1.7] text-ds-ink-2">
+          跨课程的统一术语见{' '}
           <Link href="/learn/ml/glossary" className="text-ds-accent-text underline underline-offset-[3px]">
             术语表
           </Link>

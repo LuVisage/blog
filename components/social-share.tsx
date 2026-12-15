@@ -71,7 +71,9 @@ export function SocialShare({ url }: { url: string }) {
         onClick={handleCopy}
         data-js-only
         className={`inline-flex min-h-11 items-center gap-2 rounded-ds-1 border px-3 text-[14px] transition-colors duration-200 ${
-          copied ? 'border-ds-accent text-ds-accent-text' : 'border-ds-line text-ds-ink-2 hover:border-ds-line-strong'
+          copied
+            ? 'border-ds-accent bg-ds-accent-soft text-ds-accent-text'
+            : 'border-ds-line-strong bg-ds-surface text-ds-ink hover:border-ds-ink-3'
         }`}
         aria-label={aria}
         title={aria}

@@ -79,8 +79,8 @@ export function BookmarkButton({ slug }: { slug: string }) {
         aria-label={saved ? '从收藏夹移除这篇文章' : '收藏这篇文章'}
         className={`inline-flex min-h-11 items-center gap-2 rounded-ds-1 border px-3 text-[14px] transition-colors duration-200 ${
           saved
-            ? 'border-ds-accent text-ds-accent-text'
-            : 'border-ds-line text-ds-ink-2 hover:border-ds-line-strong'
+            ? 'border-ds-accent bg-ds-accent-soft text-ds-accent-text'
+            : 'border-ds-line-strong bg-ds-surface text-ds-ink hover:border-ds-ink-3'
         }`}
       >
         {saved ? (

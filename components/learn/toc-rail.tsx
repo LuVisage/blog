@@ -20,7 +20,11 @@ function TocLinks() {
                 jump(heading.id)
               }}
               className={`-ml-px block border-l-2 py-1.5 text-[13px] leading-[1.5] transition-colors duration-200 ${
-                active ? 'border-ds-accent text-ds-accent-text' : 'border-transparent text-ds-ink-2 hover:text-ds-ink'
+                active
+                  ? 'border-ds-accent bg-ds-accent-soft font-medium text-ds-accent-text'
+                  : heading.level === 2
+                    ? 'border-transparent font-medium text-ds-ink hover:text-ds-accent-text'
+                    : 'border-transparent text-ds-ink-2 hover:text-ds-ink'
               }`}
               style={{ paddingLeft: heading.level === 3 ? 24 : 12 }}
             >

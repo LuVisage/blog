@@ -1755,14 +1755,17 @@ figure[data-rehype-pretty-code-figure]:hover {
 }
 
 .dark {
-  --ds-canvas: #0C0D0F;
-  --ds-surface: #141518;
-  --ds-surface-2: #1B1D21;
+  --ds-canvas: #101216;
+  /* 暗色下卡片原本只剩一条几乎看不见的描边（#26282D 压 #0C0D0F 只有 1.3:1），
+     整片「课程」区塌成一堆浮字。画布从近纯黑抬到深灰、表面色与描边各提一档，
+     元信息小字（12.5px mono）从 6.3:1 抬到 6.9:1，小字号在暗底上才不费眼。 */
+  --ds-surface: #1A1D22;
+  --ds-surface-2: #21242A;
   --ds-ink: #EDEDEF;
   --ds-ink-2: #A8ACB5;
-  --ds-ink-3: #8B909A;
-  --ds-line: #26282D;
-  --ds-line-strong: #34373D;
+  --ds-ink-3: #9AA0AA;
+  --ds-line: #32363D;
+  --ds-line-strong: #4A4F59;
   --ds-accent: #FF6A4D;
   --ds-accent-text: #FF8A70;
   --ds-accent-soft: #2A1512;
