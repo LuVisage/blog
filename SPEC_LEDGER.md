@@ -3908,3 +3908,20 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - 「从第 0 天开始」的文案与「第 1 课」并存有点别扭（day-00 就是第 1 课），但 `zm-interact` 的断言钉着这个文案，没动。
   - 代码块仍是全站唯一的大面积深色元素 —— 验收判为「风格化选择且执行一致」，没改成浅色主题。
   - 本批未做 git 写操作。
+
+## 11.109 代码块改浅色主题：亮色页面不再留一块近黑（批次 124）
+
+- 任务书：「把代码块改成浅色主题，亮色页面别再留一块纯黑；改完照旧跑 check、build 和探针，视觉和交互验收通过后再提交推送。」
+- 背景：§11.108 的验收把「代码块是全站唯一的大面积深色元素」记成遗留。代码带原本是刻意的「暗底反转带」—— `--demo-bg` 在亮暗两模式都是深面，Shiki 令牌两模式都锁 `--shiki-dark`。米白纸面上压一块近黑，就是「补丁感」的来源。
+- 改动：
+  - `app/globals.css` 亮色 `:root` 的 `--demo-*` 整组翻成浅面：`--demo-bg` #161616 → #FFFFFF、`--demo-ink` #f4f3ef → #17181C、`--demo-muted` #a3a39f → #6B6F78、`--demo-line` #3a3a38 → #E4E2DC、`--demo-chip` / `--demo-chip-hover` 改成墨色低透明。`.dark` 的同名令牌不动，暗色页面仍是深面。
+  - Shiki 令牌从「两模式都取 dark」改成按模式取：亮色 `var(--shiki-light)`、`.dark` 下 `var(--shiki-dark)`。
+  - `components/mdx-content.tsx` 亮面主题从 `github-light` 换成 `github-light-high-contrast`：前者的 variable 色 #e36209 压白底只有 3.49:1（实测），后者所有真实文字令牌都 ≥ 5.04:1。
+- 对比度实测（浏览器里读计算样式，不是查表）：亮色底 #FFFFFF，最差令牌 8.09:1、语言标签 5.04:1；暗色底 #1B1E24，最差令牌 5.85:1、语言标签 7.49:1。两模式都过 AA。
+- 视觉验收：单独拍了四张代码块（文章亮/暗、课时亮、文章窄屏）交视觉模型验收，结论「亮色代码块协调、克制、可读，与纸面是一体的」。模型提的「窄屏代码被硬截断」经实测是误判：`pre` 是 `overflow-x: auto`，scrollWidth 586 > clientWidth 348，scrollLeft 能从 0 滚到 238，页面本身横向溢出为 0 —— 移动端覆盖式滚动条在截图里不显示而已。
+- 交互验收：`batchA` 10 项、`batchB` 14 项（含代码块复制钮 aria-label 翻转）、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 13 项全部 PASS（合计 75 项）。
+- 基线：`scripts/verify/baseline/` 的 35 张刷新（实际只有 3 张变化：lesson-light / post-light / post-mobile —— 视口里有代码块的亮色页），复跑 35 张 · 一致 35 · 容忍 0 · 失败 0，rc=0。
+- 闸门：`npm run check` rc=0；`npm run build` rc=0，产物审计 1182 文件、秘密 0 命中。
+- 遗留：
+  - 白底代码块相对米白画布偏冷一点点（视觉模型提过），要更暖可以换 #FFFDF9 这类，但会贴近画布色、块感变弱，没改。
+  - 本批未做 git 写操作。

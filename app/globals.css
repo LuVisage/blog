@@ -186,13 +186,15 @@
   --archive-month-col: 92px;
   --pad: 48px;
 
-  /* 代码块：暗底反转带（A 的 codeblock），亮暗两模式都是深面。 */
-  --demo-bg: #161616;
-  --demo-ink: #f4f3ef;
-  --demo-muted: #a3a39f;
-  --demo-line: #3a3a38;
-  --demo-chip: rgba(244, 243, 239, 0.08);
-  --demo-chip-hover: rgba(244, 243, 239, 0.16);
+  /* 代码块：亮色页面用白底浅面（§11.109 —— 米白页面上留一块近黑是补丁感的主要来源），
+     暗色页面仍是深面（见 .dark 的同名令牌）。白底不是随手挑的：github-light 的注释色
+     #6E7781 压 #FFFFFF 是 4.56:1，压 #F3F2EE 只有 4.07:1 —— 要保 AA 就只能给白底。 */
+  --demo-bg: #FFFFFF;
+  --demo-ink: #17181C;
+  --demo-muted: #6B6F78;
+  --demo-line: #E4E2DC;
+  --demo-chip: rgba(23, 24, 28, 0.06);
+  --demo-chip-hover: rgba(23, 24, 28, 0.1);
 
   --chart-yellow: #d9a514;
   --chart-teal: #0f9d8f;
@@ -670,7 +672,7 @@ html, body { overflow-x: clip; }
   margin: var(--space-48) 0;
 }
 
-/* ── 代码块：暗底反转带（A codeblock），亮暗两模式同深面 ── */
+/* ── 代码块：亮色页面白底浅面、暗色页面深面（§11.109） ── */
 .prose figure[data-rehype-pretty-code-figure] {
   @apply relative overflow-hidden;
   margin: var(--space-24) 0;
@@ -798,11 +800,14 @@ html, body { overflow-x: clip; }
 .prose tbody tr { transition: background-color var(--duration-fast) var(--ease); }
 .prose tbody tr:hover { background: var(--surface-2); }
 
-/* Shiki 双主题：代码带恒为深面，两模式都取 dark 变量（github-dark-dimmed，注释色另行抬亮，
-   见 components/mdx-content.tsx）。只锁块代码（pre code）——内联 code 也带 data-theme，
-   若一并锁死会把浅字压在内联浅底上。 */
+/* Shiki 双主题：亮色页面取 light 变量（github-light）、暗色页面取 dark 变量
+   （github-dark-dimmed，注释色另行抬亮，见 components/mdx-content.tsx）。
+   只锁块代码（pre code）——内联 code 也带 data-theme，若一并锁死会把浅字压在内联浅底上。 */
 pre code[data-theme*=' '],
-pre code[data-theme*=' '] span { color: var(--shiki-dark, var(--demo-ink)); }
+pre code[data-theme*=' '] span { color: var(--shiki-light, var(--demo-ink)); }
+
+.dark pre code[data-theme*=' '],
+.dark pre code[data-theme*=' '] span { color: var(--shiki-dark, var(--demo-ink)); }
 
 pre[data-rehype-pretty-code-figure],
 figure[data-rehype-pretty-code-figure] pre { background: transparent !important; }

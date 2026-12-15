@@ -16,14 +16,14 @@ interface MDXContentProps {
 }
 
 /**
- * 代码带恒为深面，两个主题都取 dark 变量（见 app/globals.css 的 Shiki 说明），
- * 所以只需要调 dark 调色板。
+ * Shiki 双主题：亮色页面取 `github-light-high-contrast`、暗色页面取 `codeThemeDark`
+ * （见 app/globals.css 的 Shiki 说明），所以只有暗面需要调色板。
  *
- * dimmed 的注释灰在本站代码面上不过线：暗面 --demo-bg(#1B1E24) 只有 4.31:1、亮面
- * #161616 是 4.67:1。整包换成 github-dark-default 会让整套配色亮一档（关键字、字符串、
- * 函数名全变亮），所以这里保留 dimmed 的全部规则，只把注释类规则的前景换成 default 主题
- * 自己的注释色：暗面 5.43:1、亮面 5.90:1。抬完剩下的最暗令牌是 dimmed 的 #f47067，
- * 暗面 5.85:1，仍在线上。
+ * dimmed 的注释灰在本站暗面代码面上不过线：暗面 --demo-bg(#1B1E24) 只有 4.31:1。
+ * 整包换成 github-dark-default 会让整套配色亮一档（关键字、字符串、函数名全变亮），
+ * 所以这里保留 dimmed 的全部规则，只把注释类规则的前景换成 default 主题自己的注释色：
+ * 暗面 5.43:1。亮面整包用 high-contrast 而不是 github-light —— 后者的 variable 色压白底
+ * 只有 3.49:1，前者所有真实文字令牌都 ≥ 5.04:1。
  *
  * 色号不写死：check:ui 的 R5 会判 TSX 里的颜色字面量违规，两个色都从主题对象里读。
  */
@@ -129,17 +129,20 @@ export function MDXContent({ source, components: extra }: MDXContentProps) {
             rehypeSlug,
             rehypeKatex,
             rehypeMathBlocks,
-            [
-              rehypePrettyCode,
-              {
-                theme: {
-                  dark: codeThemeDark,
-                  light: 'github-light',
+              [
+                rehypePrettyCode,
+                {
+                  theme: {
+                    dark: codeThemeDark,
+                    // 亮面用 high-contrast：github-light 的 variable 色 #e36209 压白底只有
+                    // 3.49:1（实测），整包换 high-contrast 后真实文字令牌全部 ≥ 5.04:1
+                    // （carriage-return / markup.ignored 那两个是显示标记不是文字，不算）。
+                    light: 'github-light-high-contrast',
+                  },
+                  keepBackground: false,
+                  defaultLang: 'plaintext',
                 },
-                keepBackground: false,
-                defaultLang: 'plaintext',
-              },
-            ],
+              ],
           ],
         },
       }}
