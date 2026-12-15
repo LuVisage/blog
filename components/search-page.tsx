@@ -27,7 +27,13 @@ declare global {
 }
 
 type Kind = '文章' | '教程' | '分类' | '标签' | '系列' | '栏目'
-const FILTERS = ['全部', '文章', '教程', '分类', '标签', '系列', '栏目'] as const
+/**
+ * 主结果只有内容两类（文章 / 教程）；分类、标签、系列、栏目是「入口命中」，单独列在下面。
+ * 把入口页算进结果条数会让数字灌水 —— 命中一个标签页并不是找到了一篇可读的东西，
+ * 「104 条」里真正能读的可能只有六十来条。
+ */
+const CONTENT_KINDS = new Set<Kind>(['文章', '教程'])
+const FILTERS = ['全部', '文章', '教程'] as const
 type Filter = (typeof FILTERS)[number]
 
 /** 一次最多铺开多少条；再多走「显示更多」，避免几十条结果把页面拉到无限长。 */
@@ -244,9 +250,11 @@ export function SearchPage({ starts, recent, courses }: { starts: Start[]; recen
       // 序号守卫：先发起的慢查询可能后返回，不能用旧结果盖掉新结果。
       if (seq !== seqRef.current) return
       setResults(unique)
+      // 筛选档只看主结果（内容两类）：入口命中不进主列表，档位里自然也不该有它们。
+      const content = unique.filter((r) => CONTENT_KINDS.has(r.kind))
       // 当前筛选档在新结果里一条都没有时退回「全部」，否则会停在「按钮禁用 + 列表空」。
-      setFilter((cur) => (cur !== '全部' && !unique.some((r) => r.kind === cur) ? '全部' : cur))
-      setCourseFilter((cur) => (cur !== '全部' && !unique.some((r) => r.course === cur) ? '全部' : cur))
+      setFilter((cur) => (cur !== '全部' && !content.some((r) => r.kind === cur) ? '全部' : cur))
+      setCourseFilter((cur) => (cur !== '全部' && !content.some((r) => r.course === cur) ? '全部' : cur))
     } catch {
       if (seq !== seqRef.current) return
       setResults([])
@@ -275,11 +283,15 @@ export function SearchPage({ starts, recent, courses }: { starts: Start[]; recen
     }
   }, [query, doSearch])
 
-  const byKind = filter === '全部' ? results : results.filter((r) => r.kind === filter)
+  const contentResults = results.filter((r) => CONTENT_KINDS.has(r.kind))
+  const entryResults = results.filter((r) => !CONTENT_KINDS.has(r.kind))
+  const byKind = filter === '全部' ? contentResults : contentResults.filter((r) => r.kind === filter)
   const shown = courseFilter === '全部' ? byKind : byKind.filter((r) => r.course === courseFilter)
   const displayed = shown.slice(0, visible)
 
-  const courseIds = Array.from(new Set(results.map((r) => r.course).filter((id): id is string => Boolean(id))))
+  const courseIds = Array.from(
+    new Set(contentResults.map((r) => r.course).filter((id): id is string => Boolean(id))),
+  )
   const coursesInResults = courses.filter((course) => courseIds.includes(course.id))
 
   // 选中态不能只靠描边变色：加一层 accent-soft 底色，色弱用户也分得出来。
@@ -360,7 +372,15 @@ export function SearchPage({ starts, recent, courses }: { starts: Start[]; recen
 
       {/* 结果条数是状态消息：容器常驻 DOM，读屏才会在文案换掉时播报。 */}
       <p className="sr-only" role="status" aria-live="polite">
-        {loading ? '正在检索' : searched ? (shown.length ? `共 ${shown.length} 条结果` : '没有匹配的内容') : ''}
+        {loading
+          ? '正在检索'
+          : searched
+            ? shown.length
+              ? `共 ${shown.length} 条结果`
+              : results.length > 0 && contentResults.length === 0
+                ? '没有匹配的文章或教程'
+                : '没有匹配的内容'
+            : ''}
       </p>
 
       {!query && !loading && (
@@ -460,7 +480,8 @@ export function SearchPage({ starts, recent, courses }: { starts: Start[]; recen
 
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="按类型筛选结果">
             {FILTERS.map((item) => {
-              const count = item === '全部' ? results.length : results.filter((r) => r.kind === item).length
+              const count =
+                item === '全部' ? contentResults.length : contentResults.filter((r) => r.kind === item).length
               return (
                 <button
                   key={item}
@@ -554,12 +575,53 @@ export function SearchPage({ starts, recent, courses }: { starts: Start[]; recen
         </div>
       )}
 
-      {/* 有结果、但当前筛选档下一条都没有 —— 别误报成「整站搜不到」。 */}
-      {!loading && searched && results.length > 0 && shown.length === 0 && (
+      {/* 命中了入口页但没有文章或教程：说清楚是「没有可读的内容」，别谎报成整站搜不到。 */}
+      {!loading && searched && results.length > 0 && contentResults.length === 0 && (
+        <EmptyBlock>
+          <p className="text-[17px] text-ds-ink">没有匹配「{query}」的文章或教程。</p>
+          <p className="mt-2 text-[14px] text-ds-ink-2">命中的只有下面这些分类、标签与栏目入口。</p>
+        </EmptyBlock>
+      )}
+
+      {/* 有内容结果、但当前筛选档下一条都没有 —— 别误报成「整站搜不到」。 */}
+      {!loading && searched && contentResults.length > 0 && shown.length === 0 && (
         <EmptyBlock>
           <p className="text-[17px] text-ds-ink">这一档没有匹配。</p>
-          <p className="mt-2 text-[14px] text-ds-ink-2">切回「全部」可以看到另外 {results.length} 条结果。</p>
+          <p className="mt-2 text-[14px] text-ds-ink-2">切回「全部」可以看到另外 {contentResults.length} 条结果。</p>
         </EmptyBlock>
+      )}
+
+      {/* 入口命中：分类 / 标签 / 系列 / 栏目。它们不是可读内容，单独一节，
+          不混进主结果的条数，也不参与主列表的类型筛选。 */}
+      {!loading && entryResults.length > 0 && (
+        <section
+          className="mt-16 rounded-ds-2 border border-ds-line bg-ds-surface p-5 sm:p-6"
+          aria-labelledby="search-entries"
+        >
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="search-entries" className="text-[19px] font-semibold text-ds-ink">
+              相关入口
+            </h2>
+            <span className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums">{entryResults.length} 条</span>
+          </div>
+          {/* 这一节必须和主结果长得不一样：否则读者扫到这里会以为还是搜索结果、
+              只是页面变长了。整块加底板 + 一句说明，把「换章节」写在脸上。 */}
+          <p className="mt-2 max-w-measure text-[14px] leading-[1.7] text-ds-ink-2">
+            命中的分类、标签、系列与栏目。它们是列表页不是文章，所以不计入上面的结果条数。
+          </p>
+          <ul className="mt-4 border-t border-ds-line">
+            {entryResults.map((result) => (
+              <li key={result.url} className="border-b border-ds-line">
+                <Link href={routePath(result.url)} className="flex min-h-11 items-baseline justify-between gap-4 py-3">
+                  <span className="min-w-0 text-[15px] text-ds-ink-2 transition-colors duration-200 hover:text-ds-ink">
+                    <Highlight text={result.title} term={query} />
+                  </span>
+                  <span className="flex-none font-mono text-[12.5px] text-ds-ink-3">{result.kind}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   )

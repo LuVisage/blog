@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { IconCheck } from '@tabler/icons-react'
 import { lessonHref, type CourseId } from '@/lib/courses'
 import { plainInline } from '@/components/inline-md'
 import { useLearnProgress } from './use-progress'
@@ -33,8 +34,13 @@ const pad = (n: number) => String(n).padStart(2, '0')
  * 课程页的周时间轴。整份列表是一个客户端组件：它照常参与服务端渲染（链接全在产物里），
  * 挂载后只把状态点从「未开始」换成真实进度。
  *
- * 状态三态：未开始（灰点）、进行中（朱红空心点）、已完成（朱红实心点）。
- * 状态不靠颜色单独表达 —— 每个点都带 aria-label。
+ * 状态三态：未开始（灰描边空圈）、进行中（朱红描边 + 浅红底 + 中心红点）、已完成（朱红实心 + 白勾）。
+ * 状态不靠颜色单独表达 —— 每个点都带 aria-label，三态还各有一枚形状不同的记号。
+ *
+ * 点从 8px 抬到 14px、描边 1px → 2px：整页的卖点就是「进度只存在你的浏览器里」，
+ * 而这排点是进度唯一的常驻指示，原先的尺寸在 41 课的长列表里几乎看不见；
+ * 只靠「实心 / 空心」区分三态在 8px 上根本分不开，所以进行中加中心点、已完成加勾。
+ * 未开始的描边用 ink-3 而不是 line-strong：后者压白底只有 1.6:1，扫列表时像这行没有标记。
  */
 export function CourseLessonList({
   course,
@@ -64,14 +70,17 @@ export function CourseLessonList({
         role="img"
         aria-label={label}
         title={label}
-        className={`mt-2 h-2 w-2 flex-none rounded-full border ${
+        className={`mt-1 flex h-3.5 w-3.5 flex-none items-center justify-center rounded-full border-2 ${
           state === 'done'
-            ? 'border-ds-accent bg-ds-accent'
+            ? 'border-ds-accent bg-ds-accent text-ds-on-accent'
             : state === 'started'
-              ? 'border-ds-accent'
-              : 'border-ds-line-strong'
+              ? 'border-ds-accent bg-ds-accent-soft'
+              : 'border-ds-ink-3'
         }`}
-      />
+      >
+        {state === 'done' && <IconCheck size={10} strokeWidth={3} aria-hidden="true" />}
+        {state === 'started' && <span className="h-1.5 w-1.5 rounded-full bg-ds-accent" aria-hidden="true" />}
+      </span>
     )
   }
 
