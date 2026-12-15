@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { PageMasthead } from '@/components/page-masthead'
 import { BookmarksList } from '@/components/bookmarks-list'
 import { getAllPosts } from '@/lib/posts'
 
@@ -20,14 +19,14 @@ export default function BookmarksPage() {
   const posts = getAllPosts()
 
   return (
-    <div className="slash-page">
-      <PageMasthead
-        breadcrumb={[{ label: '首页', href: '/' }, { label: '收藏夹' }]}
-        eyebrow="BOOKMARKS · 本机"
-        title="收藏夹"
-        lead="把想再读一遍的文章留在这里。不需要账号，也不会同步到别的设备。"
-        counter="仅保存在当前浏览器"
-      />
+    <div className="font-sans">
+      <header className="pt-4 sm:pt-8">
+        <h1 className="text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">收藏夹</h1>
+        <p className="mt-3 max-w-measure text-[17px] leading-[1.8] text-ds-ink-2">
+          把想再读一遍的文章留在这里。不需要账号，也不会同步到别的设备。
+        </p>
+        <p className="mt-4 font-mono text-[12.5px] text-ds-ink-3">仅保存在当前浏览器</p>
+      </header>
 
       <BookmarksList posts={posts} />
     </div>

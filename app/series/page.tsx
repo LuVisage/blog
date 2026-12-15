@@ -1,15 +1,12 @@
 import type { Metadata } from 'next'
-import { SITE } from '@/lib/constants'
+import Link from 'next/link'
+import { SITE, siteUrl } from '@/lib/constants'
 import { getAllSeries, getAllPosts } from '@/lib/posts'
-import { PageMasthead } from '@/components/page-masthead'
-import { LedgerRow, Ledger } from '@/components/ledger-row'
-import { IndexRail } from '@/components/index-rail'
-import { EmptyState } from '@/components/ui/empty-state'
-import { IconBooks } from '@tabler/icons-react'
 
 export const metadata: Metadata = {
   title: '系列',
   description: `系列文章 - ${SITE.title}`,
+  alternates: { canonical: siteUrl('series') },
 }
 
 export default function SeriesPage() {
@@ -24,52 +21,42 @@ export default function SeriesPage() {
   })
 
   const total = series.reduce((sum, s) => sum + s.count, 0)
-  const max = series[0]?.count ?? 1
 
   return (
-    <div>
-      <PageMasthead
-        breadcrumb={[{ label: '首页', href: '/' }, { label: '系列' }]}
-        eyebrow="系列 — Series"
-        title="系列"
-        lead="把同一个主题拆成多篇文章写完整，按顺序读效果最好。"
-        counter={`${series.length} 个系列 · ${total} 篇文章`}
-      />
+    <div className="font-sans">
+      <header className="pt-4 sm:pt-8">
+        <h1 className="text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">系列</h1>
+        <p className="mt-3 max-w-measure text-[17px] leading-[1.8] text-ds-ink-2">
+          把同一个主题拆成多篇文章写完整，按顺序读效果最好。
+        </p>
+        <p className="mt-4 font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+          {series.length} 个系列 · {total} 篇文章
+        </p>
+      </header>
 
-      <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
-        <div className="min-w-0">
-          {series.length > 0 ? (
-            <div>
-              <div>
-                <div className="shead" style={{ flexWrap: 'wrap' }}>
-                  <h2>系列索引</h2>
-                  <span className="smeta">{series.length} 个 · {total} 篇</span>
+      {series.length === 0 ? (
+        <p className="mt-12 border-t border-ds-line pt-8 text-[14px] text-ds-ink-2">
+          还没有系列文章。在文章 frontmatter 里加 series 与 seriesOrder 就会出现在这里。
+        </p>
+      ) : (
+        <ul className="mt-12 border-t border-ds-line">
+          {series.map(({ series: name, count }) => (
+            <li key={name} className="border-b border-ds-line">
+              <Link href={`/series/${name}`} className="group block py-5">
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-[17px] font-medium text-ds-ink transition-colors duration-200 group-hover:text-ds-accent-text">
+                    {name}
+                  </span>
+                  <span className="flex-none font-mono text-[12.5px] text-ds-ink-3 tabular-nums">{count} 篇</span>
                 </div>
-                <Ledger>
-                  {series.map(({ series: name, count }) => (
-                    <LedgerRow
-                      key={name}
-                      href={`/series/${name}`}
-                      title={name}
-                      label={startBySeries.get(name) ? `始于 ${startBySeries.get(name)}` : undefined}
-                      meta={`${count} 篇`}
-                      ratio={count / max}
-                    />
-                  ))}
-                </Ledger>
-              </div>
-            </div>
-          ) : (
-            <EmptyState
-              icon={<IconBooks size={30} strokeWidth={1.25} />}
-              title="还没有系列文章"
-              description="在文章 frontmatter 中添加 series 和 seriesOrder 字段"
-            />
-          )}
-        </div>
-
-        <IndexRail hide={['series']} />
-      </div>
+                {startBySeries.get(name) && (
+                  <p className="mt-1 text-[14px] text-ds-ink-2">始于 {startBySeries.get(name)}</p>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

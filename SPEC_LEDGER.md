@@ -3614,3 +3614,273 @@ aria 与键盘/焦点闭环、storage key 与值形状、时序档位）。
   - `custom` 只接管「靠颜色表意」的两处，没有整站换系统色；整站换色会让站点在自己的亮/暗主题里出现系统默认色，风险大于收益。
   - `public/sitemap.xml` 仍带着 build 写入的 `lastmod` 12-11 → 12-12，非本批改动，未处理。
   - 本批未做 git 写操作。
+
+## 11.93 全站重构收尾：删死组件与死样式、ds.css 并入 globals.css、探针与文档同步（批次 108）
+
+- 任务书：「继续第 5 步：删掉已无人引用的旧组件和旧样式，把 ds.css 的令牌并进 globals.css，更新 scripts/verify 的探针和 DESIGN.md、台账，改完照旧跑 check 和 build。」第 1–4 步（外壳与首页、课程三页、文章五页、关于 / 订阅 / 书签 / 搜索 / 404 / 500 与四个跳转页）同属本批，此前已落地。
+- 改动一（删死组件，27 个文件进回收站）：about-sections、back-to-top、chapter-bar、editorial-list、figure-plate、footer、header、index-rail、learn/continue-card、learn/course-progress、learn/progress-wall、learn/week-strip、ledger-row、page-transition、pagination、post-license、post-list、posts-calendar、related-posts、running-days、tag-badge、tag-index、toc、ui/empty-state、lib/covers、lib/unlock、lib/utils。删除前按「源码全量引用扫描（import + 类名）」确认无人引用，/privacy、/terms、/ui-lab 三个未迁移页面不在引用方里。
+- 改动二（删死样式）：`app/globals.css` 删掉 72 个死规则块、227 行。审计按类名建索引后再删，白名单保留 `lab-`、`is-`、`animate-`、`skeleton`、`code-`、`pagefind`、`dark`、`prose`、`not-prose` 前缀与所有含 `--` 的类名（`components/ui-lab/lab-demos.tsx` 用 `lab-ball--${c.key}` / `is-${phase}` 拼类名，删掉就是运行时裸奔）。`@media` / `@supports` 内的规则一律不动。备份在 `C:\Users\lusha\AppData\Local\Temp\qwenwork\step5\globals.backup.css`。
+- 改动三（ds.css 并入）：用一次性脚本把 `app/ds.css` 追加到 `app/globals.css` 末尾并统一 CRLF，`app/layout.tsx` 去掉 `import './ds.css'`，`app/ds.css` 进回收站。合并后 `app/globals.css` 2845 行 / 107420 bytes，花括号 606 / 606 配平，`--ds-canvas`、`.ds-prose`、`.ds-mark` 都在。
+- 改动四（探针重写）：`scripts/verify` 下 8 个文件里重写 7 个（batchA–E、zm-interact、batchF-shots），`serve-out.mjs` 未改。旧探针断言的是已经不存在的结构（`.pwrap`、账本行、归档月份列、wordmark 红下划线、文末三块同轴、首屏见人），不改就是必挂；新探针按「保留外壳与意图、改成断言新设计」重写。
+- 改动五（文档）：`DESIGN.md` 前置「现行设计系统（v10）」段并把 v9 内容标成未迁移页面仍在用的旧系统；`SPEC_LEDGER.tokens.json` 按合并后的 `app/globals.css` 重新机械导出，并把「CSS 里的字阶」与「组件里的字阶」分成两个数组；本节。
+- 实测：
+  - `check:ui` 扫 123 个源文件（改前 131）· 22 个 @keyframes · 时长 8 / 缓动 124 / 属性 165 / 语汇 12 / 颜色 133（改前 103，ds 令牌并入）/ 动画引用 22 / 工具类 127 · 违规 0 处 0 类。
+  - 样式清理后的回归截图（亮色 1440，首页 / 课时 / 文章 / ui-lab / privacy / terms 六页）：`body` 背景 `rgb(250, 249, 246)`、正文 `rgb(23, 24, 28)`、`main` 宽 1200；新页 h1 40px / 32px，未迁移的旧页仍是 62px（符合预期）。
+  - 暗色三页（首页 / 课时 / 搜索）目检：画布、文字、细线、朱红点缀、筛选按钮、结果行高亮都在，无重叠错位。
+  - 索引卫生：搜「首页」只命中 `/ui-lab/`，搜「D39」只命中三张课程落地页，课时页的面包屑与课程树都没进索引。最小复现页确认 pagefind 不索引 `<nav>` / `<header>` / `<footer>` 内的文本、`<aside>` 会索引 —— 课程树本身是 `<nav>`，所以安全；面包屑同理。
+  - 一个量测陷阱：收起状态的 `<details>` 子树仍能量出包围盒（宽 316 / 高 2801），只有 `checkVisibility()` 说真话；探针按此判定「默认收起」。
+- 闸门基线：`npm run check` rc=0（typecheck / lint / emoji / check:ui / proxy / attack / audit:env 全过）；`npm run build` rc=0，Pagefind 326 页 / 20171 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 9 项全部 PASS（合计 71 项）；`batchF-shots` rc=0，产出 29 张（13 页 × 亮暗 + 3 页窄屏）。
+- 遗留：
+  - `/privacy`、`/terms`、`/ui-lab` 仍是旧设计；条款页「首字下沉压住正文」是旧设计遗留（本次删除清单里没有任何 `.prose` 规则），未修。
+  - `postsPerPage` 仍是 4：6 篇文章下设 10 会让 `/posts/page/[page]` 的 `generateStaticParams()` 返回空数组，静态导出直接报错。
+  - 订阅卡的复制失败路径没有反馈（只有成功才翻「已复制」）。
+  - `public/sitemap.xml` 仍带着 build 写入的 `lastmod`，非本批改动，未处理。
+  - 本批未做 git 写操作。
+
+## 11.94 条款页与 UI 实验室迁到新设计系统 + 首字下沉收尾（批次 109）
+
+- 任务书：「继续第 6 步：把 /privacy、/terms、/ui-lab 迁到新设计系统，顺手修掉条款页首字下沉压正文的问题，改完照旧跑 check、build 和探针，目检截图。」
+- 改动一（条款页）：`PageMasthead` 换成 shell 的 `Breadcrumb` + 新页头（h1 26/32px、导语 `--ds-measure`、等宽计数行）；正文由 `.prose` 改成 `.prose ds-prose`；邮箱链接换成 `--ds-accent-text` 那一套；两页补 `alternates.canonical`。隐私政策里过期的本机存储键名一并改对：正文写的是 `theme`，而 `app/layout.tsx` 实际读的是 `luvisage-theme`（另两枚 `baron-bookmarks`、`learn.agent.llm.v1` 核对无误）。
+- 改动二（UI 实验室）：页面外壳（面包屑 / h1 / 导语 / 计数 / 名词目录 / 术语表）改成 Tailwind + `--ds-*`；`LabSection` 改成新结构（section + h2 + 三行 dl + `.lab-demo` 面板）；十个示例的逻辑与类名一律不动，第 26 节样式整体换成 `--ds-*` 令牌，控件高度从 34 / 40px 抬到 44px（与站内其它控件对齐）。示例里「本站怎么用」的文案按重构后的现状重写：字阶是写在组件里的十二档、朱红只标三义、linear 的放行范围、收藏夹的骨架是三行灰块、本站 0 处 `@container`、进度条在课时页与文章页。
+- 改动三（删死代码）：`components/page-masthead.tsx`（含从未被引用的 `SectionHead`）与旧 `components/breadcrumb.tsx` 进回收站。随之死掉的 CSS 一并删掉：`.heading-1`、`.heading-2`、`.section-title`、`.editorial__intro`、`.slash-page*`、`.lab-toc`、`.lab-sec*`、`.lab-glossary*`、`.tint-ink`，以及首字下沉规则与它在 `.ds-prose` 里的那条覆盖 —— 迁完之后全站没有「只有 `.prose` 没有 `.ds-prose`」的页面，这条规则不会再被任何页面命中。选择器列表里同步摘掉已删的类名（pretty / balance / lining-nums / 打印规则）。
+- 实测：
+  - 三页 1440 亮暗 + 390 窄屏：h1 32px、`main` 宽 1200、条款正文 17px / `max-width` 680px、面包屑两级、横向溢出 0。
+  - 首字下沉：`::first-letter` 的 `float` 由 `left` 变 `none`、`font-size` 由 3.1em 变继承（17px），条款页正文不再被压住。
+  - UI 实验室令牌落地：示例面板底 `rgb(243, 242, 238)`（= `--ds-surface-2`）、边线 `rgb(228, 226, 220)`（= `--ds-line`）、chip 高 44px、chip 字色 `rgb(23, 24, 28)`（= `--ds-ink`）、小球底色 `rgb(217, 58, 30)`（= `--ds-accent`）；页面 11 个 section（十个名词 + 术语表）。
+  - 目检：三页亮 / 暗 / 窄屏共九张，无首字下沉残留、无文字与背景同色、无重叠与溢出。
+  - 索引卫生（修正 §11.93 的判据）：搜「面包屑」只命中 2 页（正文里真的提到它的课时），而全站 313 个页面带面包屑 nav —— nav 文本确实没进索引。原先拿「首页」当判据是错的：pagefind 的 zh-cn 检索按字匹配（「页首」命中 12 页 > 「首页」命中 9 页），正文里同时有「首」「页」两字的课时页会假命中，那是检索策略不是索引泄漏。`batchD` 的这条断言已换成「面包屑」并写明理由。
+  - `batchC` 的主题切换断言偶发失败过一次（点击后固定等 500ms，机器一忙就不够），改成等 `localStorage` 真的写成 `dark` 再读，连续三轮全过。
+- 闸门基线：`npm run check` rc=0；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 9 项全部 PASS（合计 71 项）；`batchF-shots` rc=0，产出 35 张（16 页 × 亮暗 + 3 页窄屏，条款页与 UI 实验室已纳入）。
+- 遗留：
+  - 旧令牌层仍被课时交互组件（代码块、实验台、测验、API 控制台）与 `.prose` 基础样式使用，本批未清理。
+  - `.display`、`.editorial__meta-line`、`.editorial__subscribe-row`、`.lead-md` 等仍是死类名，不在本批范围。
+  - 订阅卡的复制失败路径仍无反馈（§11.93 遗留，未动）。
+  - 本批未做 git 写操作。
+
+## 11.95 清掉四个死类名 + 订阅卡复制失败不再静默（批次 110）
+
+- 任务书：「继续第 7 步：把剩下的死类名（.display、.editorial__meta-line、.editorial__subscribe-row、.lead-md）清掉，顺手补上订阅卡复制失败时的反馈，改完照旧跑 check、build 和探针。」
+- 改动一（四个死类名）：先按 app / components / lib / content / proxy 全量扫描确认零引用（`.display` 的 4 处命中全是 CSS 属性 `display:` 与正文里的英文单词，不是类名）。删除 `.display` 块与它在 lining-nums 列表里的一项；`.editorial__meta-line` 连同它的 `time` 规则与整节第 14 节一起删；`.editorial__subscribe-row` 与唯一引用它的 `.psub .editorial__subscribe-row` 一起删；`.lead-md` 从 6 处 `:is(.prose, .lead-md)` 选择器列表里摘掉 —— `:is(.prose)` 与 `.prose` 特异性相同，直接简化成 `.prose`。`app/globals.css` 2711 → 2685 行，花括号 571 / 571 配平。
+- 改动二（订阅卡失败反馈）：`components/subscribe-card.tsx` 此前失败是彻底静默的（catch 里只有 `setCopied(false)`，按钮不变、读屏零反馈，访客只会以为地址已经到手）。现在与 `social-share` 同一套：`failed` 状态 + 按钮文案与 `aria-label` 切换 + 常驻 live region 播报 + toast；连点先清上一枚复位定时器，两秒后复位，卸载时清定时器。
+- 实测：
+  - 订阅页成功态：文案「已复制」、`aria-label`「订阅地址已复制」、播报「订阅地址已复制到剪贴板」。
+  - 失败态（剪贴板写入被拒）：文案「复制失败」、`aria-label`「复制失败，请手动选中上面的订阅地址」、live region 与 toast 都说「复制失败」，不再静默。
+  - 探针：`zm-interact` 的订阅一条拆成成功 / 失败两条；定位从 `button[aria-label="复制 RSS 订阅地址"]` 改成结构选择器 `main button`，因为 `aria-label` 现在会随状态变。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 时长 8 / 缓动 122 / 属性 163 / 语汇 12 / 颜色 133 / 动画引用 22 / 工具类 128 · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 10 项全部 PASS（合计 72 项）；`batchF-shots` rc=0，产出 35 张。
+- 遗留：
+  - 旧层里仍有一批零引用类名（`apple-*`、`h-*`、`psub*`、`sn-*`、`seriesnav`、`pend`、`post-nav__*`、`plate`、`plate-img`、`bookmarks-row*` 等），本批只按任务书清了那四个；其中 `.lab-ball--*` 与 `is-*` 是模板拼出来的类名，不算死代码。
+  - `components/ui/toast.tsx` 仍用旧设计语汇（`surface` / `eyebrow` / `font-serif` / `tint-faint`），订阅卡与分享的失败提示因此还是旧样式。
+  - 本批未做 git 写操作。
+
+## 11.96 清掉剩余零引用类名 + toast 迁到新设计系统（批次 111）
+
+- 任务书：「继续第 8 步：把 globals.css 里剩下的零引用类名清掉，顺手把 toast 组件迁到新设计系统，改完照旧跑 check、build 和探针。」
+- 改动一（零引用类名）：按源码（app / components / lib / content / proxy，391 个文件）与构建产物（out/**/*.html，331 个文件）双向扫描，CSS 里的 220 个类名中有 87 个零引用；另有 10 个被宽松的动态前缀判断误保护（capsule、chapter-bar、chapter-panel、chip-ok、crop-marks、is-active、is-copied、is-scrolled、is-zoomable、nav-burger），逐个人工核对源码与产物均无字面引用，一并纳入，共 97 个。真正要留的只有模板拼出来的 lab-ball--in / linear / out / spring（components/ui-lab/lab-demos.tsx）、is-loading / is-saved（同文件 is-${phase}）与 KaTeX 运行时生成的 katex-error。
+- 删除方式：一次性脚本按「注释 / 字符串感知的括号配对」递归处理规则与 at-rule —— 整条死规则连同它自带的注释一起删，选择器列表里只摘死项（:is() / :where() 内部的死条目也摘；:not() 里的死类名不影响命中，不动）。共删 181 条规则、改写 14 条选择器列表（暗色面层 :is()、lining-nums 列表、reduced-motion / print / pointer: coarse / forced-colors 四处）；随后清掉 15 个被清空的 at-rule 块、1 个空节标题（§17 文章页部件）与 2 条悬空注释，并把 3 处注释里对已删类名的引用改写掉（页头盒高、课时标题、触控目标一节）。
+- `app/globals.css`：2685 → 1910 行（100486 → 69310 bytes），花括号 375 / 375 配平，CRLF 保持；全文件（含注释）已无那 97 个类名中的任何一个。
+- 改动二（toast）：`components/ui/toast.tsx` 从旧语汇（surface / eyebrow / font-serif / tint-faint）换成新设计系统：卡片 rounded-ds-2 + border-ds-line + bg-ds-surface + shadow-ds-pop，标签 font-mono 12.5px / --ds-ink-3，标题 17px / 600 / --ds-ink，描述 14px / --ds-ink-2，图标与关闭按钮走 --ds-accent-text / --ds-ink-3，保留 pressable 与 animate-fade-up / animate-fade-out。
+  - 踩坑：组件里写 `shadow-[var(--shadow-ds-pop)]` 会被 Tailwind v3 当成「阴影颜色」编译（只落到 --tw-shadow-color，box-shadow 实测为 none）。改为在 `tailwind.config.ts` 里加 `boxShadow: { 'ds-pop': 'var(--shadow-ds-pop)' }`，组件用 `shadow-ds-pop`，亮 / 暗两套投影实测生效。
+- 实测：
+  - toast 卡片计算样式（亮 / 暗）：底 #FFFFFF / #141518，边 #E4E2DC / #26282D，圆角 8px，内边距 14px 16px；标签 12.5px mono #6B6F78 / #8B909A，标题 17px 600 #17181C / #EDEDEF，描述 14px #4A4D55 / #A8ACB5；投影亮 0 1px 2px rgba(12,13,15,.06) + 0 8px 24px rgba(12,13,15,.12)，暗 0 1px 2px rgba(0,0,0,.4) + 0 8px 24px rgba(0,0,0,.5)。
+  - 回归：`batchF` 35 张截图与第 7 步逐字节一致（SHA-256 全等），删掉的 181 条规则没有引起任何视觉变化。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 时长 7 / 缓动 64 / 属性 109 / 语汇 10 / 颜色 133 / 动画引用 18 / 工具类 129 · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 10 项全部 PASS（合计 72 项）；`batchF-shots` rc=0，产出 35 张。
+- 遗留：
+  - toast 只在复制失败时出卡，成功路径不出卡（沿用既有行为，未改）。
+  - 视觉模型在首页右上角「搜索 / RSS」处报过一次疑似字符重叠；该处与第 7 步截图逐字节相同，属既有现象，非本批引入，未处理。
+  - 本批未做 git 写操作。
+
+## 11.97 等宽字体栈统一到 --font-mono 令牌（批次 112）
+
+- 任务书：「继续第 9 步，先顺手排查一下首页右上角搜索 / RSS 处疑似字符重叠的既有问题，确认根因后再决定动不动。」
+- 排查（只读）：页头右上角那一簇只有「搜索 + ⌘K 键帽 + 主题切换」（汉堡 ≥lg 隐藏），**没有 RSS 链接** —— 视觉模型此前报的「搜索 RSS」是把键帽读错了。用 CDP `CSS.getPlatformFontsForNode` 实测键帽 `⌘K` 的实际渲染字体：`⌘` 来自 Cambria Math、`K` 来自 NSimSun（新宋体），两套回退字体拼在一起、间距几乎为 0，所以看着像字符粘连。
+- 根因：键帽用的是 Tailwind 的 `font-mono`，栈为 `ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, monospace` —— 这四款本机一款都没有，兜底 `monospace` 在 zh-CN 页面下解析成 NSimSun，而 NSimSun 没有 U+2318（⌘），于是再退到 Cambria Math。站点自己的 `--font-mono` 令牌（`app/globals.css:109`）早就是 Windows 友好的（`'Cascadia Code', ui-monospace, 'SFMono-Regular', Consolas, Menlo, 'Courier New', monospace`），代码块与行内 code 走的是它、实测渲染为 Cascadia Code —— 问题只出在 Tailwind 的 `font-mono` 没跟上。
+- 影响面：全站 31 个文件、74 处 `font-mono`（面包屑、计数、日期、分页、课程树标签、toast 标签、键帽）在 Windows 上都落到 NSimSun；实测课程树标签「W00 · 环境搭建」10 个字形全是 NSimSun。键帽只是最显眼的症状。
+- 决策：用户选「统一到令牌」而不是只修键帽。`tailwind.config.ts` 的 `fontFamily.mono` 由写死的五款改为 `['var(--font-mono)']`，与既有 `serif: ['var(--font-title)']` 同一套路；macOS / Linux 的栈序不变、渲染不变。
+- 实测：
+  - 键帽：`K` 由 NSimSun 改为 Cascadia Code；`⌘` 仍由 Cambria Math 提供（Cascadia Code 没有 U+2318），但两字之间已有清晰间隙，3 倍放大目检不再粘连；与左侧「搜索」、右侧月亮图标的间距正常。
+  - 混排标签：拉丁与数字落到 Cascadia Code，中文仍由 NSimSun 兜底（与代码块同一套行为，非本批引入）；3 倍放大目检基线一致、无重叠、无贴边。
+  - 全站排版：等宽小标签（日期、计数、面包屑、编号、键帽）排版正常，无溢出、无撑破列宽、无异常换行。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 10 项全部 PASS（合计 72 项）；`batchF-shots` rc=0，产出 35 张。
+- 基线变更：35 张截图与第 7 步基线**全部不同**（预期内：Windows 上 74 处等宽标签换字体）。新基线存 `_shots/step9/`；六页目检（首页 / 文章列表 / 归档 / 关于 / UI 实验室 / 课时窄屏）无异常。
+- 遗留：
+  - `⌘` 仍靠 Cambria Math 兜底（Cascadia Code 无 U+2318）。当前字形干净、不粘连，未再处理；若要彻底统一，可把 ⌘ 换成内联 SVG。
+  - 等宽标签里的中文仍由 NSimSun 兜底（与代码块一致），本批未动。
+  - 本批未做 git 写操作。
+
+## 11.98 页头键帽的 ⌘ 换成内联 SVG（批次 113）
+
+- 任务书：「把页头键帽里的 ⌘ 换成内联 SVG，彻底消除 Cambria Math 兜底，改完照旧跑 check、build 和探针。」
+- 背景：§11.97 把 `font-mono` 统一到 `--font-mono` 之后，键帽的 `K` 已由 Cascadia Code 渲染，但 `⌘`（U+2318）不在 Cascadia Code 里，仍由 Cambria Math 兜底 —— 一个键帽里仍拼着两套字形。
+- 改动：`components/shell/site-header.tsx` 的键帽从字面量 `⌘K` 改成「`IconCommand`（@tabler/icons-react，12px / strokeWidth 1.75 / aria-hidden）+ 字母 K」，kbd 由 `md:inline` 改成 `md:inline-flex items-center gap-1`，让图标与字母落在同一基线。站点本来就在用 Tabler 图标（toast、分享、收藏、搜索页），不新增依赖。
+- 探针同步：`scripts/verify/zm-interact.mjs` 原先断言 `header kbd` 的 textContent 等于 `⌘K`，字面量拿掉后必然失败。改成断言「kbd 里有且只有 1 个 svg、文本是 `K`、且文本里不再含 `⌘`」—— 既保住「键帽是 ⌘K」的原意，又把「不再依赖字体兜底」写成契约。断言条数不变（zm 仍是 10 项）。
+- 实测（CDP `CSS.getPlatformFontsForNode`）：
+  - 键帽平台字体只剩 **Cascadia Code（1 个字形）**，Cambria Math 彻底消失；整条搜索链接的平台字体只剩 Microsoft YaHei（2 个字形，即「搜索」）。
+  - DOM：kbd 文本 `K`、内含 1 个 svg（12×12、stroke-width 1.75、fill none），kbd display=flex、gap 4px。
+  - 3 倍放大目检：⌘ 符号完整（四个圆环闭合）、线条粗细与 K 的笔画相当、同一基线、间距正常、无重叠无贴边；与「搜索」和月亮图标的间距正常。
+- 影响面：搜索页（`components/search-page.tsx`）另有两处 `⌘`，但都由 `isMac`（`/Mac|iPhone|iPad|iPod/.test(navigator.platform)`）门控 —— Windows 上渲染成 `Ctrl K`，不产生 ⌘ 字形；macOS 上 `ui-monospace`（SF Mono）自带 U+2318，也不走 Cambria Math。所以全站已无 Cambria Math 兜底。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 10 项全部 PASS（合计 72 项），其中键帽一条实测 `{"text":"K","svg":1,"hasGlyph":false}`；`batchF-shots` rc=0，产出 35 张。
+- 基线变更：32 张桌面截图变化（页头键帽每页都有），3 张 390 窄屏不变（键帽 `hidden md:inline-flex`，窄屏本就不显示）。新基线存 `_shots/step9-svg/`；首页亮 / 暗目检无异常。
+- 遗留：
+  - 键帽仍是静态 ⌘K，不随平台切 `Ctrl K`（与搜索页的 `isMac` 门控不同）—— 既有行为，本批未动；`DESIGN.md` 里「header kbd 随平台 ⌘K / Ctrl K」的说法与实现不符，本批未改文档。
+  - 本批未做 git 写操作。
+
+## 11.99 页头键帽随平台切换（批次 114）
+
+- 任务书：「把页头键帽改成随平台切换（Mac 显示 ⌘K，其它显示 Ctrl K），和搜索页的 isMac 门控保持一致，改完照旧跑 check、build 和探针。」
+- 改动：`components/shell/site-header.tsx` 加 `isMac` 状态与 `useEffect(() => setIsMac(/Mac|iPhone|iPad|iPod/.test(navigator.platform)), [])` —— 判据与 `components/search-page.tsx` 逐字一致（初始 false 与静态 HTML 一致，水合后再修正，不会有 hydration mismatch）。键帽分支：Mac 渲染 `IconCommand`（内联 SVG，12px / strokeWidth 1.75 / aria-hidden）+ 字母 `K`；其它平台渲染文本 `Ctrl K`。kbd 仍是 `hidden md:inline-flex items-center gap-1 font-mono text-[12.5px] text-ds-ink-3`，窄屏不显示。
+- 探针同步：`scripts/verify/zm-interact.mjs` 的键帽断言从「固定 svg + K」改成两条 —— 本机（非 Mac）应渲染 `Ctrl K`、无 svg、无 ⌘ 字形；另起一个把 `navigator.platform` 覆写成 `MacIntel` 的 context，断言渲染成 svg + `K`、同样无 ⌘ 字形。两条都把「不依赖字体兜底」写进契约。zm 由 10 项变 11 项，合计 72 → 73 项。
+- 实测：
+  - 非 Mac（Win32）：`{"platform":"Win32","text":"Ctrl K","svg":0,"hasGlyph":false}`，键帽盒宽 44px。
+  - 模拟 Mac（MacIntel）：`{"platform":"MacIntel","text":"K","svg":1,"hasGlyph":false}`，键帽盒宽 23.3px。
+  - 3 倍放大目检两套分支：文字 / 符号完整清晰，与左侧「搜索」、右侧月亮图标间距正常，无重叠、贴边、溢出。
+  - 搜索页输入行的键帽在有查询词时让位给「清除」按钮（`?q=Agent` 的截图里看不到它），属既有逻辑，非本批改动。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 11 项全部 PASS（合计 73 项）；`batchF-shots` rc=0，产出 35 张。
+- 基线变更：32 张桌面截图变化（页头键帽每页都有，Windows 上由 ⌘K 变成 Ctrl K），3 张 390 窄屏不变（键帽 `hidden md:inline-flex`）。新基线存 `_shots/step9-platform/`；首页与搜索页目检无异常。
+- 遗留：
+  - 静态 HTML 里键帽是 `Ctrl K`，Mac 上水合后才翻成 ⌘K（与搜索页同一套行为），首屏有一帧差异。
+  - 本批未做 git 写操作。
+
+## 11.100 页头键帽的平台判断提前到水合前（批次 115）
+
+- 任务书：「把页头键帽的平台判断改成水合前就生效，消除 Mac 上首屏先显示 Ctrl K 再翻成 ⌘K 的那一帧差异，改完照旧跑 check、build 和探针。」
+- 问题：§11.99 的做法是组件里 `useState(false)` + `useEffect` 读 `navigator.platform` —— 静态 HTML 只能是 `Ctrl K`，Mac 上要等 React 水合后才翻成 ⌘K，首屏有一帧差异。
+- 改动：
+  - `app/layout.tsx` 在 head 里加一枚预置脚本（与主题预置脚本同一位置、同一写法）：`if (/Mac|iPhone|iPad|iPod/.test(navigator.platform)) document.documentElement.classList.add('is-mac')`。判据仍与 `components/search-page.tsx` 的 isMac 门控逐字一致。
+  - `components/shell/site-header.tsx` 去掉 `isMac` 状态与 effect，键帽改成两套都渲染：`.kbd-mac`（`IconCommand` 内联 SVG + `K`）与 `.kbd-other`（`Ctrl K`）。
+  - `app/globals.css` 加三条选面规则：`.kbd-mac { display: none }`、`.is-mac .kbd-mac { display: inline-flex }`、`.is-mac .kbd-other { display: none }`。head 里的脚本先于首帧执行、CSS 又是渲染阻塞的，所以首帧就是对的；关掉 JS 时没有 `is-mac`，落回 `Ctrl K`。
+- 探针同步：`scripts/verify/zm-interact.mjs` 的键帽两条断言改成按可见性判 —— 非 Mac 断言 `html` 无 `is-mac`、`.kbd-mac` 隐藏、`.kbd-other` 可见；Mac 一条改成**掐掉 `**/_next/static/chunks/**` 让 React 永不水合**，再断言 `is-mac` 已上、`.kbd-mac` 可见且含 1 个 svg、`.kbd-other` 隐藏。也就是把「不水合也成立」写成了契约。zm 仍是 11 项，合计 73 项。
+- 实测：
+  - 非 Mac（Win32，已水合）：`{"platform":"Win32","isMacClass":false,"macVisible":false,"otherVisible":true,"svg":1,"hasGlyph":false}`。
+  - 模拟 Mac（MacIntel，**chunk 全部 abort、页面永不水合**）：`{"platform":"MacIntel","isMacClass":true,"macVisible":true,"otherVisible":false,"svg":1,"hasGlyph":false}` —— 预置脚本 + CSS 单独就把 ⌘K 摆对了。
+  - 产物核对：`out/index.html` 含 `is-mac` 预置脚本；构建出的 CSS 里有 `.kbd-mac{display:none}` / `.is-mac .kbd-mac{display:inline-flex}` / `.is-mac .kbd-other{display:none}`。
+  - CDP 平台字体：两套分支都只有 Cascadia Code（Mac 分支 1 个字形、非 Mac 分支 6 个字形），Cambria Math 仍不出现。
+  - 3 倍放大目检两套分支：只有一套可见、无隐藏残留造成的空白，间距正常。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 11 项全部 PASS（合计 73 项）；`batchF-shots` rc=0，产出 35 张。
+- 基线：与上一轮（`_shots/step9-platform/`）相比 34 张逐字节一致；`batchF-post-mobile.png` 有 159 个像素不同（占 0.012%），全部落在页头汉堡按钮图标的抗锯齿灰度上 —— 页头几何两轮完全一致（按钮 326,10 / 44×44、图标 339,23 / 18×18，首页与文章页也一致）。就地摘掉本次新增的三条 CSS 规则、把整个 kbd 从 DOM 摘掉、或往 head 再塞一枚空脚本，截图哈希都不变，所以这 159 个像素不是本批改动引起的栅格化变化。新基线存 `_shots/step9-prehydrate/`。
+- 遗留：
+  - 关掉 JS 时没有 `is-mac`，键帽固定显示 `Ctrl K`（Mac 上也是）—— 静态站的固有取舍。
+  - 搜索页输入行的键帽仍是 React 状态门控（`isMac`），未跟着改；它在有查询词时让位给「清除」按钮。
+  - 本批未做 git 写操作。
+
+## 11.101 搜索页两处 ⌘K 也改成水合前生效（批次 116）
+
+- 任务书：「把搜索页那两处 ⌘K（说明行和输入行键帽）也改成和页头一样水合前生效，沿用同一套 is-mac 预置脚本加 CSS 选面，改完照旧跑 check、build 和探针。」
+- 改动：`components/search-page.tsx` 删掉 `isMac` 状态与 `useEffect`（全文件已无 isMac 引用），两处改成两套都渲染、交给 CSS 选面：
+  - 说明行：`<span className="kbd-mac">⌘K 随时可用</span><span className="kbd-other">Ctrl K 随时可用</span>`
+  - 输入行键帽：`<span className="kbd-mac">⌘K</span><span className="kbd-other">Ctrl K</span>`
+  - 选面规则沿用 §11.100 的 `.kbd-mac` / `.kbd-other` / `.is-mac`，`app/layout.tsx` 的预置脚本不用动。
+- 键帽里的 ⌘ 仍是字面量（页头那处是内联 SVG）：Windows 上这一支 `display:none` 不参与 shaping，Mac / iOS 上 `ui-monospace`（SF Mono）自带 U+2318，两边都不会退到 Cambria Math。
+- 探针同步：`scripts/verify/zm-interact.mjs` 新增两条 —— 非 Mac 断言说明行与输入行键帽都露出 `Ctrl K 随时可用` / `Ctrl K`；另一条在「模拟 Mac + 掐掉 chunk（永不水合）」的页面上断言两处都露出 `⌘K 随时可用` / `⌘K`。读取器按 `div[data-pagefind-ignore]` 限定在搜索页自己的容器里，避开页头键帽。zm 由 11 项变 13 项，合计 73 → 75 项。
+- 实测：
+  - 非 Mac（Win32，已水合）：`{"isMacClass":false,"hint":{"macVisible":false,"otherVisible":true,"macText":"⌘K 随时可用","otherText":"Ctrl K 随时可用"},"kbd":{"macVisible":false,"otherVisible":true,"macText":"⌘K","otherText":"Ctrl K"}}`
+  - 模拟 Mac（MacIntel，chunk 全部 abort、永不水合）：`{"isMacClass":true,"hint":{"macVisible":true,"otherVisible":false,"macText":"⌘K 随时可用","otherText":"Ctrl K 随时可用"},"kbd":{"macVisible":true,"otherVisible":false,"macText":"⌘K","otherText":"Ctrl K"}}`
+  - 产物：`out/search/index.html` 里 `kbd-mac` / `kbd-other` 各 3 处（页头 + 说明行 + 输入行），`isMac` 残留 0 处。
+  - CDP 平台字体（Windows）：说明行 NSimSun 4 字形（CJK）+ Cascadia Code 7 字形，输入行键帽与页头键帽都是 Cascadia Code 6 字形 —— 隐藏的 ⌘ 一支不参与 shaping，Cambria Math 不出现。
+  - 3 倍放大目检四张（说明行 / 输入行键帽 × 两套平台）：只有一套可见、无隐藏残留空白、基线正常、无裁切贴边。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 13 项全部 PASS（合计 75 项）；`batchF-shots` rc=0，产出 35 张。
+- 基线：与上一轮（`_shots/step9-prehydrate/`）相比 34 张逐字节一致；`batchF-post-mobile.png` 又是那 159 个像素的汉堡图标抗锯齿差（包围盒 40,20–739,962、maxDelta 43，与上一轮完全相同）。但拿它与**两轮之前**的 `_shots/step9-platform/` 比是 0 像素差 —— 也就是说这一页的栅格化在相邻构建之间来回翻转，与本批改动无关（搜索页的改动碰不到文章页）。新基线存 `_shots/step9-search/`。
+- 遗留：
+  - 搜索页 Mac 一支的 ⌘ 仍是字面量，靠 SF Mono 兜住；页头那一处是内联 SVG，两者形态不完全一致。
+  - 关掉 JS 时没有 `is-mac`，三处键帽都固定显示 `Ctrl K`。
+  - 本批未做 git 写操作。
+
+## 11.102 搜索页两处 ⌘ 也换成内联 SVG（批次 117）
+
+- 任务书：「把搜索页那两处 ⌘ 也换成内联 SVG，和页头键帽保持一致，改完照旧跑 check、build 和探针。」
+- 改动：`components/search-page.tsx` 引入 `IconCommand`，两处 Mac 变体从字面量换成内联 SVG（12px / strokeWidth 1.75 / aria-hidden），与页头键帽同一套参数：
+  - 说明行：`<span className="kbd-mac items-center gap-1"><IconCommand … />K 随时可用</span>`
+  - 输入行键帽：kbd 由 `sm:inline` 改成 `sm:inline-flex items-center gap-1`，内层 `<span className="kbd-mac items-center gap-1"><IconCommand … />K</span>`
+- 探针同步：`readSearch` 增报 `macSvg` 与整页 `hasGlyph`；两条断言改成 —— 非 Mac 断言 `Ctrl K 随时可用` / `Ctrl K` 可见、两处 `macSvg === 1`、整页无 ⌘ 字面量；Mac（不水合）断言 `K 随时可用` / `K` 可见、`macSvg === 1`、整页无 ⌘ 字面量。条数不变（zm 13 项，合计 75 项）。
+- 实测：
+  - 产物：全站 `out/**/*.html` 里 `⌘` 出现 **0 次**（搜索页静态 HTML 也是 0 次），`kbd-mac` 3 处。
+  - CDP 平台字体：Windows 与模拟 Mac 两套下，三处可见变体都只有 NSimSun（CJK）+ Cascadia Code，**Cambria Math 彻底不再出现** —— 此前模拟 Mac 时搜索页那两处还能看到它。
+  - 探针：非 Mac `{"isMacClass":false,"hasGlyph":false,"hint":{"macText":"K 随时可用","macSvg":1},"kbd":{"macText":"K","macSvg":1}}`；Mac 且未水合 `{"isMacClass":true,"hasGlyph":false,…}`。
+  - 3 倍放大目检四张（说明行 / 输入行键帽 × 两套平台）：⌘ 四个圆环闭合、线条粗细与 K 协调、间距与基线正常；Windows 只有 Ctrl K 一套、无残留空白；无裁切贴边重叠。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 13 项全部 PASS（合计 75 项）；`batchF-shots` rc=0，产出 35 张。
+- 基线：与上一轮（`_shots/step9-search/`）**35 张全部逐字节一致** —— Windows 上可见的一支仍是 `Ctrl K`，换成 SVG 的 Mac 一支不渲染，所以这一批在 Windows 截图里看不出任何变化。基线目录沿用 `_shots/step9-search/`，未另存。
+- 遗留：
+  - 关掉 JS 时没有 `is-mac`，三处键帽都固定显示 `Ctrl K`。
+  - 本批未做 git 写操作。
+
+## 11.103 DESIGN.md 的三处键帽说明同步到实现（批次 118）
+
+- 任务书：「把 DESIGN.md 里页头与搜索页三处键帽的说明同步成现在的实现：head 预置脚本写 is-mac、CSS 选面、⌘ 用内联 SVG，改完照旧跑 check、build 和探针。」
+- 改动（只动 `DESIGN.md`，两处）：
+  - 版面一节：页头那句的「搜索（⌘K）」改成「搜索（键帽随平台：Mac ⌘K / 其它 Ctrl K）」。
+  - §5.5 的「⌘K 契约」：原文写的「header kbd / 输入行 kbd / masthead counter 三处文案随平台 ⌘K / Ctrl K」已与实现不符（第三处其实是搜索页说明行，机制也早已不是组件状态）。改写成：三处键帽（页头 kbd / 搜索页说明行 / 搜索页输入行 kbd）随平台切文案；平台判断写在 `app/layout.tsx` 的 head 预置脚本里、首帧前给 `<html>` 打 `is-mac`；两套变体都渲染，由 `app/globals.css` 的 `.kbd-mac` / `.kbd-other` 选面，放进组件里等水合再翻面会在 Mac 上闪一帧 Ctrl K（§11.100）；⌘ 一律用内联 SVG（`IconCommand`），不靠字体兜底（§11.98 / §11.102）；关掉 JS 时三处都显示 Ctrl K。
+- 与实现核对：`site-header.tsx` 与 `search-page.tsx` 三处都是 `.kbd-mac`（内含 `IconCommand size={12} strokeWidth={1.75} aria-hidden`）+ `.kbd-other`；`DESIGN.md` 仍为 CRLF（733 行）。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 13 项全部 PASS（合计 75 项）；`batchF-shots` rc=0，35 张与 `_shots/step9-search/` 逐字节一致。
+- 一处偶发：首轮 `batchC` 的「切换后写入 luvisage-theme 并给 html 加 .dark」失败过一次（`{"cls":"light","key":"dark","old":null}`）—— localStorage 已写、class 还没落，而探针等的条件只覆盖前者。连续三轮重跑全绿；这是 §11.94 记过的同一条断言的残余竞态，与本批（只改文档）无关，未改探针。
+- 遗留：
+  - `batchC` 那条主题断言的等待条件可以补上 class 一起等（`localStorage === 'dark' && html.classList.contains('dark')`），本批未动。
+  - 本批未做 git 写操作。
+
+## 11.104 batchC 主题断言的等待条件补上 class（批次 119）
+
+- 任务书：「把 batchC 那条主题断言的等待条件补上 class 一起等，改完照旧跑 check、build 和探针。」
+- 背景：§11.103 首轮实测到一次 `{"cls":"light","key":"dark","old":null}` —— localStorage 已写成 `dark`、`<html>` 的 class 还没落。查实现：`components/theme-toggle.tsx` 点击后先等遮罩动画（`animationend` 或 1200ms 兜底）再 `setTheme(next)`；next-themes 的 `setTheme` 是 `n(r); localStorage.setItem(m, r)` —— 同步写存储、只把主题放进 React state，class 由 provider 的 `useEffect` 在下一拍才加到 `<html>`。所以「只等 localStorage」留了一个可读窗口。
+- 改动（只动 `scripts/verify/batchC-verify.mjs` 一处）：`waitForFunction` 的条件从 `localStorage.getItem('luvisage-theme') === 'dark'` 改成 `localStorage.getItem('luvisage-theme') === 'dark' && /dark/.test(document.documentElement.className)`，超时仍是 8s、失败仍 `.catch(() => {})` 交给断言去报；注释写明为什么要两个条件一起等。
+- 实测：连续三轮 `batchC` 全绿（12 项），该断言的明细稳定为 `{"cls":"dark","key":"dark","old":null}`。
+- 闸门基线：`npm run check` rc=0（`check:ui` 扫 121 个源文件 · 22 个 @keyframes · 违规 0 处 0 类）；`npm run build` rc=0，Pagefind 326 页 / 20168 词 / 1 语言 zh-cn，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 13 项全部 PASS（合计 75 项）；`batchF-shots` rc=0，产出 35 张。
+- 基线：`batchF-home-mobile.png` 与 `_shots/step9-search/` 差 138 个像素（占 0.011%，包围盒 681,20–739,107，全在页头汉堡按钮图标的抗锯齿灰度上，maxDelta 43）。同一构建连续跑两轮 batchF 是 35/35 逐字节一致，而本批只改探针、不进站点构建 —— 所以这是抓图环境的栅格化抖动，不是内容变化（与 §11.101 记的 post-mobile 那次同源）。基线目录沿用 `_shots/step9-search/`，未另存。
+- 遗留：
+  - 抓图环境的栅格化抖动仍在（不同会话会落到不同页面），探针本身不受影响；真要判回归得靠像素级比对而不是整图哈希。
+  - 本批未做 git 写操作。
+
+## 11.105 batchF 的回归判断从整图哈希改成像素级比对（批次 120）
+
+- 任务书：「把 batchF 的回归判断从整图哈希改成像素级比对，容忍页头图标那类抗锯齿抖动，改完照旧跑 check、build 和探针。」
+- 背景：batchF 原本只截图、不判回归 —— 整图哈希是我在探针外面手动比的（`Get-FileHash` 对 `_shots/step9-search/`）。§11.101 / §11.104 实测到页头汉堡图标那类抗锯齿抖动 138~159 px、maxDelta 43，同一构建连续两轮是 35/35 逐字节一致、换一次会话又落回基线，整图哈希会把这种抖动判成回归。
+- 改动（只动 `scripts/verify/batchF-shots.mjs`）：
+  - 截图时把文件名收进 `captured`，比对只针对本轮真正拍到的 35 张。
+  - 新增可选的回归比对：`SHOTS_BASELINE=基线目录` 时启用；不设时行为与原来完全一样（照旧只截图、rc=0）。
+  - 比对在同一个浏览器里用 canvas 逐像素做（读两张图的 ImageData，比 RGB 差之和），判据分两档：弱差异（单像素差之和 ≤ 90）算抗锯齿抖动，容忍到 0.2% 像素；强差异（> 90）必须为 0 —— 元素出现 / 消失、改色这类真回归都是大面积强差异。
+  - 另有两条硬失败：尺寸变了、基线里有而本轮没拍到；本轮新拍而基线没有的只记「新增」，不算失败。
+  - 有失败时打印明细（强差异像素数与包围盒 / 弱差异像素数与占比），并把退出码置 1。
+- 判据自检（用一份故意改坏的临时基线，退出码 1）：
+  - `batchF-home-mobile.png` 换成 §11.104 那份 138 px 抖动的旧图 → 判「容忍」：弱差异 138 px（0.010%）maxDelta 43。
+  - `batchF-about-light.png` 换成 terms 页的图 → 判 FAIL：强差异 57247 px（包围盒 144,26–819,870）。
+  - 临时基线里多塞一张 `batchF-ghost-light.png` → 判 FAIL：基线里有、这一轮没拍到。
+  - 其余 33 张判「一致」。
+- 闸门基线：`npm run check` rc=0；`npm run build` rc=0，`out/pagefind/fragment` 326 个（326 页索引），产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 13 项全部 PASS（合计 75 项）；`batchF-shots` 带 `SHOTS_BASELINE=_shots/step9-search` 跑，35 张 · 一致 35 · 容忍 0 · 失败 0，rc=0。
+- 遗留：
+  - 基线目录仍在仓库外的 `_shots/step9-search/`，靠 `SHOTS_BASELINE` 指过去；没设这个变量时 batchF 不判回归（保持原来只截图的契约）。
+  - 弱差异上限 0.2% 是按实测抖动（0.010%~0.012%）留的余量；真出现大面积弱差异（比如整页底色微调）会被这条挡住，需要人看。
+  - 本批未做 git 写操作。
+
+## 11.106 基线目录从仓库外收进仓库、路径写死（批次 121）
+
+- 任务书：「把基线目录从仓库外的 _shots/step9-search 收进仓库并固定路径，不再靠环境变量指。」
+- 背景：§11.105 的像素级比对靠 `SHOTS_BASELINE` 指向仓库外的 `_shots/step9-search`（工作区根，不在仓库里），换台机器 / 换人跑就找不到基线。
+- 改动：
+  - 把 `_shots/step9-search` 整目录复制进仓库 `scripts/verify/baseline/`：39 张 PNG（35 张 `batchF-*.png` + 4 张键帽特写 `hint-mac-3x.png` / `hint-win-3x.png` / `kbd-mac-3x.png` / `kbd-win-3x.png`），2.57 MB，复制后逐张 SHA-256 核对与原目录全部一致。
+  - `scripts/verify/batchF-shots.mjs`：基线路径从 `process.env.SHOTS_BASELINE` 改成写死的 `resolve(dirname(fileURLToPath(import.meta.url)), 'baseline')`，比对不再靠环境变量、每轮都跑；基线目录不存在时打印一行提示并跳过比对（不算失败）。脚本里已无 `SHOTS_BASELINE` 引用。
+  - `.gitignore` 在 `scripts/verify/*.png` 下面补 `!scripts/verify/baseline/`：那条规则只匹配本目录的截图产物、匹配不到子目录（`git check-ignore` 实测基线文件未被忽略），这条例外是防止以后把规则放宽成 `**` 时把基线一起吞掉。
+- 闸门基线：`npm run check` rc=0；`npm run build` rc=0，产物审计 744 个文本产物、审计文件总数 1182、秘密扫描 0 命中。
+- 实机验证（服务 8126）：`batchA` 10 项、`batchB` 14 项、`batchC` 12 项、`batchD` 16 项、`batchE` 10 项、`zm-interact` 13 项全部 PASS（合计 75 项）；`batchF-shots` 不带任何环境变量跑，回归比对（基线 `scripts/verify/baseline`）35 张 · 一致 35 · 容忍 0 · 失败 0 · 新增 0，rc=0。
+- 遗留：
+  - 仓库外的 `_shots/step9-search` 原样保留（复制而非移动），待确认后再清；`_shots` 下 step6 / step7 / step8 / step9 / step9-platform / step9-prehydrate / step9-svg 等历史基线仍在仓库外。
+  - `scripts/verify/baseline/` 里的 4 张键帽特写不属于 batchF 的比对集（比对只认 `batchF-*.png`），只是随目录一起收进来。
+  - 本批未做 git 写操作；新增的 39 张 PNG 目前是未跟踪状态。
+
+## 11.107 仓库外的 _shots/step9-search 清掉（批次 122）
+
+- 任务书：「把仓库外的 _shots/step9-search 移进回收站，_shots 下其他历史基线先留着。」
+- 动手前复核：仓库内 `scripts/verify/baseline/` 39 张 PNG 与仓库外原目录逐张 SHA-256 一致；全仓库脚本里已无 `step9-search` 引用（只有本台账的历史记录提到）。
+- 执行：用可恢复的删除把 `C:\Users\lusha\Desktop\blog-main\_shots\step9-search` 移进系统回收站（返回 `status: deleted`、`recoverable: true`、`recoveryLocation: system_recycle_bin`），没有用 rm / Remove-Item 之类的永久删除。
+- 清理后核对：`_shots` 下剩余 f / f2 / final / step6 / step7 / step8 / step9 / step9-platform / step9-prehydrate / step9-svg 共 10 个历史基线目录，均未动；仓库内基线仍是 39 张 · 2.57 MB。
+- 回归：`batchF-shots` 照旧不带环境变量跑，回归比对（基线 `scripts/verify/baseline`）35 张 · 一致 35 · 容忍 0 · 失败 0 · 新增 0，rc=0 —— 比对只依赖仓库内基线，仓库外那份已无用处。
+- 遗留：本批没有改仓库内任何站点源码或探针，故未重跑 check / build；未做 git 写操作。

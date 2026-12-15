@@ -1,19 +1,14 @@
-// 批 D（P2-1、P2-3、P2-4、P2-7…P2-14 + 文档同步）实机验证：只读 + 运行时注入。
+// 批 D（抽屉、页脚、面包屑、索引卫生、无 JS、跳转页、404）实机验证：只读 + 运行时注入。
 // 不需要另起服务：没有 ORIGIN 且默认地址无响应时，会自己用 serve-out.mjs 把 out/ 起起来。
 // 前置条件只有两条：仓库根跑过 npm run build（out/ 存在）、本机有 playwright-core。
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { ensureOrigin } from './serve-out.mjs'
 
-// Playwright 不在 package.json 里：默认按包名解析，解析不到时用 PLAYWRIGHT_CORE 指向本机入口；
-// Chromium 同理，PLAYWRIGHT_EXE 留空时交给 playwright 自己找已装浏览器。
 const pwSpec = process.env.PLAYWRIGHT_CORE || 'playwright-core'
 const pwTarget = /^[A-Za-z]:[\\/]/.test(pwSpec) || pwSpec.startsWith('/') ? pathToFileURL(pwSpec).href : pwSpec
 let chromium
 try {
-  const mod = await import(pwTarget)
-  chromium = mod.chromium
+  chromium = (await import(pwTarget)).chromium
 } catch {
   console.error(`无法加载 playwright-core（${pwSpec}）。`)
   console.error('请先 npm i -g playwright-core，或用 PLAYWRIGHT_CORE 指向它的 index.mjs。')
@@ -22,10 +17,6 @@ try {
 
 const EXE = process.env.PLAYWRIGHT_EXE || undefined
 const { origin: O, stop } = await ensureOrigin()
-// 产物与源码根按脚本位置推导（scripts/verify → 仓库根），不再写死本机绝对路径。
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const OUT = process.env.OUT_DIR || resolve(REPO, 'out')
-const SRC = process.env.SRC_DIR || REPO
 
 const fails = []
 const ok = (label, cond, detail = '') => {
@@ -35,343 +26,200 @@ const ok = (label, cond, detail = '') => {
 
 const browser = await chromium.launch({ executablePath: EXE, args: ['--no-sandbox'] })
 
-// ── 1. P2-1 首页 01 区块只放最新 3 篇 ────────────────────────────────────
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
-  const page = await ctx.newPage()
-  await page.goto(O + '/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(400)
-  const home = await page.evaluate(() => {
-    const sec = document.querySelector('section[aria-labelledby="latest-title"]')
-    return {
-      rows: sec?.querySelectorAll('.h-row').length ?? -1,
-      more: sec?.querySelector('.h-more')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
-    }
-  })
-  // §11.74 起首页区块头改用 .h-sec-head + .h-more（不再是 .smeta 的「最新 3 篇」文案）。
-  ok('[P2-1] 首页最新文章区块只放最新 3 篇（此前 6 篇 = /posts 全量）',
-    home.rows === 3 && /全部文章/.test(home.more), JSON.stringify(home))
-  await ctx.close()
-}
-
-// ── 2. P2-3 抽屉遮罩不在 Tab 序列，Esc 仍能关 ─────────────────────────────
-{
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, colorScheme: 'light' })
-  const page = await ctx.newPage()
-  await page.goto(O + '/posts/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(400)
-  await page.click('header button[aria-label="打开菜单"]')
-  await page.waitForTimeout(400)
-  const overlay = await page.evaluate(() => {
-    const el = document.querySelector('div.fixed.inset-0.z-40')
-    if (!el) return null
-    return {
-      ariaHidden: el.getAttribute('aria-hidden'),
-      role: el.getAttribute('role'),
-      tabIndex: el.tabIndex,
-      hasTabIndexAttr: el.hasAttribute('tabindex'),
-      focusable: el.matches(':focus'),
-    }
-  })
-  ok('[P2-3] 遮罩移出 Tab 序列（aria-hidden、无 role、tabIndex -1）',
-    overlay?.ariaHidden === 'true' && overlay.role === null && overlay.tabIndex === -1 && !overlay.hasTabIndexAttr,
-    JSON.stringify(overlay))
-
-  // Tab 走一圈：焦点不许落到遮罩上
-  const hit = []
-  for (let i = 0; i < 12; i++) {
-    await page.keyboard.press('Tab')
-    const tag = await page.evaluate(() => {
-      const a = document.activeElement
-      const ov = document.querySelector('div.fixed.inset-0.z-40')
-      return a === ov ? 'OVERLAY' : (a?.tagName ?? 'none')
-    })
-    if (tag === 'OVERLAY') hit.push(i)
-  }
-  ok('[P2-3] 连按 12 次 Tab 焦点从未落到遮罩上', hit.length === 0, `命中下标=${JSON.stringify(hit)}`)
-
-  await page.keyboard.press('Escape')
-  await page.waitForTimeout(300)
-  const closed = await page.evaluate(() => !document.querySelector('div.fixed.inset-0.z-40'))
-  ok('[P2-3] Esc 仍能关掉抽屉', closed)
-  await ctx.close()
-}
-
-// ── 3. P2-4 页脚栏目补 /categories + /bookmarks ──────────────────────────
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
-  const page = await ctx.newPage()
-  await page.goto(O + '/archive/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(400)
-  const footer = await page.evaluate(() => {
-    const want = ['/posts', '/learn', '/archive', '/categories', '/tags', '/series', '/bookmarks', '/about', '/subscribe']
-    const hrefs = [...document.querySelectorAll('footer a')].map((a) => a.getAttribute('href') ?? '')
-    return {
-      present: want.filter((w) => hrefs.some((h) => h === w || h === `/blog${w}` || h === `/blog${w}/`)),
-      missing: want.filter((w) => !hrefs.some((h) => h === w || h === `/blog${w}` || h === `/blog${w}/`)),
-    }
-  })
-  ok('[P2-4] 页脚 9 个栏目齐（含分类与书签）', footer.missing.length === 0, JSON.stringify(footer))
-  await ctx.close()
-}
-
-// ── 4. P2-7 索引页两栏走显式类 .index-grid，右栏 320px ───────────────────
-{
-  for (const w of [1440, 1023]) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: 'light' })
+try {
+  // ── 1. 移动端抽屉：inert、Tab 成环、Esc 关闭并归还焦点、遮罩不进序列 ──
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     const page = await ctx.newPage()
-    await page.goto(O + '/tags/', { waitUntil: 'load', timeout: 60000 })
-    await page.waitForTimeout(400)
-    const g = await page.evaluate(() => {
-      const el = document.querySelector('#main-content .index-grid')
-      const cs = el ? getComputedStyle(el) : null
-      return {
-        cols: cs?.gridTemplateColumns ?? null,
-        tracks: cs?.gridTemplateColumns.split(' ').length ?? 0,
-        old: document.querySelectorAll('[class*="grid-cols-[minmax(0,1fr)_240px]"]').length,
-        grids: document.querySelectorAll('.index-grid').length,
-      }
-    })
-    if (w >= 1024) {
-      const second = g.cols?.split(' ')[1]
-      ok(`[P2-7] ${w}px 右栏 320px（--layout-side），旧 240px 类名 0 命中`,
-        second === '320px' && g.old === 0 && g.grids >= 1, JSON.stringify(g))
-    } else {
-      ok(`[P2-7] ${w}px 退回单列（旧类名 0 命中）`, g.tracks === 1 && g.old === 0, JSON.stringify(g))
-    }
-    await ctx.close()
-  }
-}
-
-// ── 5. P2-8 日历 hover 放大 125% 且不压邻格 ──────────────────────────────
-{
-  for (const [w, h] of [[1440, 900], [390, 780]]) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: 'light' })
-    const page = await ctx.newPage()
-    await page.goto(O + '/archive/', { waitUntil: 'load', timeout: 60000 })
-    await page.waitForTimeout(400)
-    const cell = page.locator('[class*="hover:scale-125"]').first()
-    const before = await cell.boundingBox()
-    const gap = await cell.evaluate((e) => {
-      const next = e.nextElementSibling
-      return next ? next.getBoundingClientRect().left - e.getBoundingClientRect().right : null
-    })
-    await cell.hover()
+    await page.goto(`${O}/`, { waitUntil: 'load' })
+    await page.waitForTimeout(600)
+    await page.click('header button[aria-label="打开菜单"]')
     await page.waitForTimeout(300)
-    const after = await cell.boundingBox()
-    const transform = await cell.evaluate((e) => getComputedStyle(e).transform)
-    const overflow = ((after?.width ?? 0) - (before?.width ?? 0)) / 2
-    ok(`[P2-8] ${w}px hover 放大 1.25 且单侧溢出 ${overflow.toFixed(2)}px < 间隙 ${gap?.toFixed(2)}px`,
-      /matrix\(1\.25,/.test(transform) && gap !== null && overflow < gap,
-      `transform=${transform} 格宽=${before?.width} 溢出=${overflow.toFixed(2)} 间隙=${gap?.toFixed(2)}`)
+
+    const inert = await page.evaluate(() => ({
+      main: document.getElementById('main-content')?.hasAttribute('inert') ?? false,
+      footer: document.querySelector('footer')?.hasAttribute('inert') ?? false,
+      skip: document.getElementById('skip-link')?.hasAttribute('inert') ?? false,
+      scrim: (() => {
+        const el = document.querySelector('header > div[aria-hidden="true"]')
+        if (!el) return null
+        return { ariaHidden: el.getAttribute('aria-hidden'), role: el.getAttribute('role'), tabindex: el.getAttribute('tabindex') }
+      })(),
+    }))
+    ok('[抽屉] 打开时正文 / 页脚 / 跳转链接整块 inert', inert.main && inert.footer && inert.skip, JSON.stringify(inert))
+    ok(
+      '[抽屉] 遮罩不进 Tab 序列（aria-hidden、无 role、无 tabindex）',
+      !!inert.scrim && inert.scrim.ariaHidden === 'true' && inert.scrim.role === null && inert.scrim.tabindex === null,
+      JSON.stringify(inert.scrim),
+    )
+
+    // 焦点先落进抽屉，再连按 12 次 Tab：必须一直在抽屉链接里打转。
+    await page.focus('#ds-mobile-nav a[href]')
+    const hits = []
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Tab')
+      hits.push(
+        await page.evaluate(() => {
+          const el = document.activeElement
+          return { inDrawer: !!el?.closest('#ds-mobile-nav'), tag: el?.tagName ?? null }
+        }),
+      )
+    }
+    ok('[抽屉] 连按 12 次 Tab 焦点从未离开抽屉', hits.every((h) => h.inDrawer), JSON.stringify(hits.filter((h) => !h.inDrawer)))
+
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(300)
+    const after = await page.evaluate(() => ({
+      drawer: document.getElementById('ds-mobile-nav') !== null,
+      focus: document.activeElement?.getAttribute('aria-label') ?? null,
+      mainInert: document.getElementById('main-content')?.hasAttribute('inert') ?? null,
+    }))
+    ok(
+      '[抽屉] Esc 关闭、焦点回到汉堡、inert 撤掉',
+      after.drawer === false && after.focus === '打开菜单' && after.mainInert === false,
+      JSON.stringify(after),
+    )
     await ctx.close()
   }
-}
 
-// ── 6. P2-9 ledger-row 断词 + 行内系列链接 overflow-wrap ─────────────────
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
-  const page = await ctx.newPage()
-  await page.goto(O + '/tags/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(400)
-  const t = await page.evaluate(() => {
-    const title = document.querySelector('.row-title.heading-3')
-    const desc = document.querySelector('.body-sm.line-clamp-2')
-    return {
-      titleWrap: title ? getComputedStyle(title).overflowWrap : null,
-      descWrap: desc ? getComputedStyle(desc).overflowWrap : null,
-    }
-  })
-  ok('[P2-9] ledger-row 标题与描述都有 break-words',
-    t.titleWrap === 'break-word' && (t.descWrap === 'break-word' || t.descWrap === null), JSON.stringify(t))
-
-  await page.goto(O + '/posts/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(400)
-  const s = await page.evaluate(() => {
-    const ser = document.querySelector('a.h-row-cat[href*="/series/"]')
-    return {
-      wrap: ser ? getComputedStyle(ser).overflowWrap : null,
-      count: document.querySelectorAll('a.h-row-cat[href*="/series/"]').length,
-    }
-  })
-  // §11.75 起系列链接与分类同用 .h-row-cat，overflow-wrap 落在该类上。
-  ok('[P2-9] 行内系列链接补 overflow-wrap: anywhere', s.count > 0 && s.wrap === 'anywhere', JSON.stringify(s))
-  await ctx.close()
-}
-
-// ── 7. P2-10 .heading-1 断词 + 320px 下长标签不溢出 ──────────────────────
-{
-  const ctx = await browser.newContext({ viewport: { width: 320, height: 700 }, colorScheme: 'light' })
-  const page = await ctx.newPage()
-  await page.goto(O + '/tags/DeepSeek%20Harness/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(400)
-  const h1 = await page.evaluate(() => {
-    const el = document.querySelector('h1.heading-1')
-    if (!el) return null
-    const cs = getComputedStyle(el)
-    return {
-      wrap: cs.overflowWrap,
-      text: el.textContent?.trim(),
-      sw: el.scrollWidth,
-      cw: el.clientWidth,
-      docOverflow: document.documentElement.scrollWidth > window.innerWidth,
-    }
-  })
-  ok('[P2-10] .heading-1 补 overflow-wrap: anywhere，320px 下 #DeepSeek Harness 不溢出',
-    h1?.wrap === 'anywhere' && h1.sw <= h1.cw + 1 && !h1.docOverflow, JSON.stringify(h1))
-  await ctx.close()
-}
-
-// ── 8. P2-11 归档月份列 92px 令牌 + 吸顶 top 走 --nav-h ──────────────────
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
-  const page = await ctx.newPage()
-  await page.goto(O + '/archive/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(400)
-  const m = await page.evaluate(() => {
-    const els = [...document.querySelectorAll('div.eyebrow')].filter((e) => getComputedStyle(e).position === 'sticky')
-    const first = els[0]
-    if (!first) return null
-    const root = getComputedStyle(document.documentElement)
-    const navH = parseFloat(root.getPropertyValue('--nav-h'))
-    const navRule = parseFloat(root.getPropertyValue('--nav-rule'))
-    return {
-      count: els.length,
-      top: getComputedStyle(first).top,
-      cols: getComputedStyle(first.parentElement).gridTemplateColumns,
-      navH,
-      navRule,
-      // 期望值从令牌推出来，不写死：§11.74 把 --nav-rule 从 3px 收到 1px，
-      // 写死 90px 的旧断言会在那次改动后假红。
-      wantTop: `${navH + navRule + 23}px`,
-    }
-  })
-  ok('[P2-11] 月份列 92px（--archive-month-col）+ 吸顶 top = --nav-h + --nav-rule + 23',
-    m?.count > 0 && m.top === m.wantTop && m.cols?.startsWith('92px'), JSON.stringify(m))
-  await ctx.close()
-}
-
-// ── 9. P2-12 零文章守卫：只能源码走查（方案禁止为此动 content/）──────────
-{
-  const src = readFileSync(join(SRC, 'app/archive/page.tsx'), 'utf8')
-  ok('[P2-12] 归档日历 section 有 allPosts.length > 0 守卫（零文章分支仅源码走查，未运行时验证）',
-    src.includes('{allPosts.length > 0 && ('), 'app/archive/page.tsx 含守卫')
-}
-
-// ── 10. P2-13 空态标题渲染 h2（/bookmarks 空收藏夹是真运行时路径）────────
-{
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
-  const page = await ctx.newPage()
-  await page.goto(O + '/bookmarks/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(1500)
-  const hs = await page.evaluate(() => {
-    const order = [...document.querySelectorAll('h1,h2,h3')].map((e) => e.tagName)
-    const empty = document.querySelector('h2.heading-2, h3.heading-2')
-    return { order, emptyTag: empty?.tagName ?? null, text: empty?.textContent?.trim() ?? null }
-  })
-  ok('[P2-13] 空态标题是 h2（不再 h1 直接跳 h3）',
-    hs.emptyTag === 'H2' && !hs.order.includes('H3'), JSON.stringify(hs))
-  await ctx.close()
-}
-
-// ── 11. P2-14 面包屑：结构 + 全站覆盖 + pagefind 不索引 ─────────────────
-{
-  // (a) 产物级全量扫描：凡带 PageMasthead 的页面都必须有面包屑
-  const files = []
-  const walk = (d) => {
-    for (const n of readdirSync(d)) {
-      const p = join(d, n)
-      if (statSync(p).isDirectory()) walk(p)
-      else if (n.endsWith('.html')) files.push(p)
-    }
+  // ── 2. 页脚栏目 ───────────────────────────────────────────────────────
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    await page.goto(`${O}/`, { waitUntil: 'load' })
+    const labels = await page.evaluate(() =>
+      [...document.querySelectorAll('footer nav[aria-label="站点目录"] a')].map((a) => a.textContent?.trim()),
+    )
+    const want = ['文章', '教程', '归档', '分类', '标签', '系列', '书签', '关于', '订阅']
+    ok('[页脚] 站点目录 9 个栏目齐', JSON.stringify(labels) === JSON.stringify(want), JSON.stringify(labels))
+    await ctx.close()
   }
-  walk(OUT)
-  let mast = 0
-  let crumb = 0
-  const missing = []
-  for (const f of files) {
-    const h = readFileSync(f, 'utf8')
-    const m = h.includes('mb-10 sm:mb-12')
-    const c = h.includes('aria-label="面包屑"')
-    if (m) mast++
-    if (c) crumb++
-    if (m && !c) missing.push(f.replace(OUT, ''))
-  }
-  ok('[P2-14] 产物里凡带 PageMasthead 的页面都有面包屑', missing.length === 0 && mast > 0,
-    `html=${files.length} 带masthead=${mast} 带面包屑=${crumb} 缺=${JSON.stringify(missing.slice(0, 8))}`)
 
-  // (b) 结构：层级、末项 aria-current、位于规线条之上
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' })
-  const page = await ctx.newPage()
-  for (const [path, expectItems, expectMid] of [
-    ['/archive/', 2, null],
-    ['/categories/AI%20Agent/', 3, '/blog/categories/'],
-    ['/posts/page/2/', 3, '/blog/posts/'],
-  ]) {
-    await page.goto(O + path, { waitUntil: 'load', timeout: 60000 })
-    await page.waitForTimeout(350)
-    const b = await page.evaluate(() => {
-      const nav = document.querySelector('nav[aria-label="面包屑"]')
-      if (!nav) return null
-      const items = [...nav.querySelectorAll('li')]
-      const rule = document.querySelector('header.mb-10 > div')
-      return {
-        ignore: nav.hasAttribute('data-pagefind-ignore'),
-        items: items.length,
-        labels: items.map((li) => li.textContent?.replace(/\s+/g, ' ').trim()),
-        hrefs: items.map((li) => li.querySelector('a')?.getAttribute('href') ?? null),
-        current: nav.querySelector('[aria-current="page"]')?.textContent?.trim() ?? null,
-        above: rule ? nav.getBoundingClientRect().bottom <= rule.getBoundingClientRect().top + 1 : null,
+  // ── 3. 面包屑：只在深层页出现，末项 aria-current="page" ──────────────
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    const deep = ['/learn/agent/day-00/', '/posts/agent-roadmap-40-days/', '/learn/agent/', '/series/Agent%20学习笔记/']
+    const shallow = ['/', '/posts/', '/archive/', '/tags/']
+    const read = async (path) => {
+      await page.goto(`${O}${path}`, { waitUntil: 'load' })
+      return page.evaluate(() => {
+        const nav = document.querySelector('nav[aria-label="面包屑"]')
+        if (!nav) return null
+        const here = location.pathname
+        const links = [...nav.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
+        const last = nav.querySelector('li:last-child')
+        return {
+          items: [...nav.querySelectorAll('li')].map((li) => li.textContent?.trim()),
+          selfLinks: links.filter((h) => h === here).length,
+          lastIsLink: !!last?.querySelector('a'),
+          lastCurrent: !!last?.querySelector('[aria-current="page"]'),
+        }
+      })
+    }
+    const deepR = []
+    for (const p of deep) deepR.push({ path: p, ...(await read(p)) })
+    ok(
+      '[面包屑] 深层页有面包屑，且从不链回当前页',
+      deepR.every((r) => r.items && r.items.length >= 2 && r.selfLinks === 0),
+      JSON.stringify(deepR),
+    )
+    // 末项两种合法形态：就是当前页（标 aria-current），或是指向父级的链接（文章页把标题留给 h1）。
+    ok(
+      '[面包屑] 末项要么标 aria-current="page"，要么是父级链接',
+      deepR.every((r) => (r.lastIsLink ? r.lastCurrent === false : r.lastCurrent === true)),
+      JSON.stringify(deepR.map((r) => ({ path: r.path, lastIsLink: r.lastIsLink, lastCurrent: r.lastCurrent }))),
+    )
+    const shallowR = []
+    for (const p of shallow) shallowR.push({ path: p, has: (await read(p)) !== null })
+    ok('[面包屑] 首页与列表页不出现', shallowR.every((r) => r.has === false), JSON.stringify(shallowR))
+    await ctx.close()
+  }
+
+  // ── 4. 索引卫生：面包屑与课程树都是 <nav>，pagefind 不索引 nav 内文本 ──
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    await page.goto(`${O}/search/`, { waitUntil: 'load' })
+    await page.waitForTimeout(1200)
+    const r = await page.evaluate(async () => {
+      const pf = await import('/blog/pagefind/pagefind.js')
+      const search = async (term) => {
+        const s = await pf.search(term)
+        const data = await Promise.all(s.results.map((x) => x.data()))
+        return { total: s.results.length, urls: data.map((d) => d.url) }
       }
+      return { crumb: await search('面包屑'), tree: await search('D39') }
     })
-    const midOk = expectMid === null || b?.hrefs[1] === expectMid
-    ok(`[P2-14] ${path} 面包屑 ${expectItems} 级、末项 aria-current、位于规线条之上`,
-      b?.ignore === true && b.items === expectItems && b.current !== null && b.above === true && midOk,
-      JSON.stringify(b))
+    // 判据用面包屑 nav 的 aria-label：全站 313 个页面带它，一旦 nav 文本进索引，这个数会直接顶到 313。
+    // 不能用「首页」：pagefind 的 zh-cn 检索按字匹配（「页首」命中 12 页 > 「首页」9 页），
+    // 正文里同时有「首」「页」两字的课时页会假命中，那是检索策略不是索引泄漏。
+    ok(
+      '[索引] 面包屑 nav 的文本不进索引',
+      r.crumb.total < 50,
+      `搜「面包屑」命中 ${r.crumb.total} 页（带面包屑的页面 313）· ${JSON.stringify(r.crumb.urls)}`,
+    )
+    ok(
+      '[索引] 课程树文本不进索引（搜「D39」不命中课时页）',
+      r.tree.urls.every((u) => !/\/learn\/[^/]+\/day-/.test(u)),
+      JSON.stringify(r.tree.urls),
+    )
+    await ctx.close()
   }
 
-  // (c) pagefind 索引范围：面包屑文本不得进索引。
-  // 不用「全站搜『首页』= 0」做判据 —— /404 与 /404.html 的正文里本来就有「回到首页」，
-  // 那是页面自己的内容，不是面包屑。改为逐页取 pagefind 索引正文，确认里面没有面包屑标签。
-  await page.goto(O + '/archive/', { waitUntil: 'load', timeout: 60000 })
-  await page.waitForTimeout(400)
-  const pf = await page.evaluate(async () => {
-    const mod = await import('/blog/pagefind/pagefind.js')
-    if (mod.init) await mod.init()
-    const probe = async (term, wantUrl) => {
-      const r = await mod.search(term)
-      const want = wantUrl.replace(/\/$/, '')
-      for (const hit of r.results) {
-        const d = await hit.data()
-        const url = decodeURIComponent(d.url || '').replace(/\/$/, '')
-        if (url === want) return { found: true, len: (d.content || '').length, content: d.content || '' }
-      }
-      return { found: false }
-    }
-    return {
-      archive: await probe('归档', '/blog/archive/'),
-      cat: await probe('AI Agent', '/blog/categories/AI Agent/'),
-      page2: await probe('全部文章', '/blog/posts/page/2/'),
-      realHits: (await mod.search('Agent')).results.length,
-    }
-  })
-  const noCrumb = (p) => p.found && p.len > 100 && !p.content.includes('首页')
-  ok('[P2-14] 三张带面包屑的页面，pagefind 索引正文里都没有面包屑标签「首页」',
-    noCrumb(pf.archive) && noCrumb(pf.cat) && noCrumb(pf.page2) && pf.realHits > 0,
-    `archive=${pf.archive.found ? pf.archive.len + '字/含首页=' + pf.archive.content.includes('首页') : '未命中'} ` +
-    `cat=${pf.cat.found ? pf.cat.len + '字/含首页=' + pf.cat.content.includes('首页') : '未命中'} ` +
-    `page2=${pf.page2.found ? pf.page2.len + '字/含首页=' + pf.page2.content.includes('首页') : '未命中'} ` +
-    `搜Agent命中=${pf.realHits}`)
-  await ctx.close()
-}
+  // ── 5. 无 JS：课程树是静态 HTML；纯 chrome 控件整块摘除 ───────────────
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })
+    const page = await ctx.newPage()
+    await page.goto(`${O}/learn/agent/day-00/`, { waitUntil: 'load' })
+    const r = await page.evaluate(() => {
+      const tree = document.querySelector('aside nav[aria-label="课程目录"]')
+      const links = tree ? tree.querySelectorAll('a[href]').length : 0
+      const chrome = [...document.querySelectorAll('[data-js-only]')].map((el) => getComputedStyle(el).display)
+      const article = document.querySelector('.ds-prose')
+      return { links, chromeHidden: chrome.length > 0 && chrome.every((d) => d === 'none'), proseChars: article?.textContent?.length ?? 0 }
+    })
+    ok('[无 JS] 课程树仍是静态 HTML 且可点', r.links >= 30, `树链接=${r.links}`)
+    ok('[无 JS] 纯 chrome 控件整块摘除，不留死按钮', r.chromeHidden === true, `chrome 元素 ${r.links ? '已隐藏' : '未找到'}`)
+    ok('[无 JS] 课时正文照常可读', r.proseChars > 500, `正文字数=${r.proseChars}`)
+    await ctx.close()
+  }
 
+  // ── 6. 跳转页：meta refresh + noindex + 可见链接 + 不进索引 ───────────
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    const res = await page.request.get(`${O}/now/`)
+    const html = await res.text()
+    const r = {
+      refresh: /<meta[^>]*http-equiv="refresh"[^>]*content="0; url=\/blog\/about\/#now"/.test(html),
+      robots: /<meta[^>]*name="robots"[^>]*content="noindex/.test(html),
+      link: /href="\/blog\/about\/#now"/.test(html),
+      ignore: /data-pagefind-ignore/.test(html),
+    }
+    ok('[跳转页] /now/ 有 meta refresh、noindex、可见兜底链接且不进索引', Object.values(r).every(Boolean), JSON.stringify(r))
+    await ctx.close()
+  }
+
+  // ── 7. 404：普通 GET 表单，关掉 JS 也能用 ─────────────────────────────
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false })
+    const page = await ctx.newPage()
+    await page.goto(`${O}/404.html`, { waitUntil: 'load' })
+    const form = await page.evaluate(() => {
+      const f = document.querySelector('form[method="get"]')
+      return f ? { action: f.getAttribute('action'), name: f.querySelector('input')?.getAttribute('name') } : null
+    })
+    ok('[404] 表单是 GET 到 /search/ 且参数名是 q', !!form && form.action === '/blog/search/' && form.name === 'q', JSON.stringify(form))
+    await page.fill('#notfound-search', 'LangGraph')
+    await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.press('#notfound-search', 'Enter')])
+    ok('[404] 提交后落到 /search/?q=LangGraph', /\/search\/\?q=LangGraph$/.test(page.url()), page.url())
+    await ctx.close()
+  }
+} finally {
   await browser.close()
   await stop()
-
-  console.log('')
-  if (fails.length) {
-    console.log(`FAIL  批 D 实机验证：${fails.length} 条`)
-  for (const f of fails) console.log(`  · ${f}`)
-  process.exit(1)
 }
-console.log('PASS  批 D 实机验证全部通过')
+
+console.log(fails.length ? `\n${fails.length} 项失败` : '\n全部通过')
+process.exit(fails.length ? 1 : 0)

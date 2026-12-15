@@ -1,11 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { SITE } from '@/lib/constants'
+import { SITE, siteUrl } from '@/lib/constants'
 import { getAllCategories, getPostsByCategory } from '@/lib/posts'
 import { decodeRouteParam } from '@/lib/route-param'
-import { PostList } from '@/components/post-list'
-import { PageMasthead } from '@/components/page-masthead'
-import { IconArrowLeft } from '@tabler/icons-react'
+import { Breadcrumb } from '@/components/shell/breadcrumb'
+import { PostList } from '@/components/post/post-list'
+import { TagChip } from '@/components/post/tag-chip'
 
 type PageParams = Promise<{ category: string }>
 
@@ -20,6 +19,7 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
   return {
     title: `${category}`,
     description: `${SITE.title} 上"${category}"分类下的所有文章`,
+    alternates: { canonical: siteUrl(`categories/${encodeURIComponent(category)}`) },
   }
 }
 
@@ -30,43 +30,25 @@ export default async function CategoryPage({ params }: { params: PageParams }) {
   const posts = getPostsByCategory(category)
   const others = getAllCategories().filter((c) => c.category !== category)
 
-  // 零篇不再 notFound()：PostList 自带空态，给「这里还没有文章」的引导比 404 有用。
   return (
-    <div>
-      <PageMasthead
-        breadcrumb={[
-          { label: '首页', href: '/' },
-          { label: '分类', href: '/categories' },
-          { label: category },
-        ]}
-        eyebrow={`分类 / ${category}`}
-        title={category}
-        lead={`${SITE.title} 上「${category}」分类下的全部文章。`}
-        counter={`${posts.length} 篇`}
-      />
+    <div className="font-sans">
+      <Breadcrumb items={[{ label: '首页', href: '/' }, { label: '分类', href: '/categories' }, { label: category }]} />
 
-      <div className="flex flex-wrap items-center gap-2 mb-10 pb-5" style={{ borderBottom: '1px solid var(--line)' }}>
-        <Link href="/categories" className="btn-ghost text-sm">
-          <IconArrowLeft size={14} strokeWidth={2} />
-          全部分类
-        </Link>
-        {others.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 ml-2">
-            {others.slice(0, 5).map(({ category: other }) => (
-              <Link
-                key={other}
-                href={`/categories/${encodeURIComponent(other)}`}
-                className="chip px-2.5 py-1 text-xs transition-colors hover:border-[var(--accent-line)] tint-muted"
-              >
-                {other}
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+      <header className="mt-6">
+        <h1 className="text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">{category}</h1>
+        <p className="mt-4 font-mono text-[12.5px] text-ds-ink-3 tabular-nums">{posts.length} 篇</p>
+      </header>
 
-      <div className="page-list-narrow">
-        <PostList posts={posts} />
+      {others.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-2">
+          {others.slice(0, 5).map(({ category: other }) => (
+            <TagChip key={other} href={`/categories/${encodeURIComponent(other)}`} label={other} />
+          ))}
+        </div>
+      )}
+
+      <div className="mt-10">
+        <PostList posts={posts} empty="这个分类下还没有文章。" />
       </div>
     </div>
   )

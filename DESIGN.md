@@ -1,9 +1,85 @@
 ---
 name: LuVisage Blog
-version: 9.0.0
-codename: Grid Editorial
-updated: 2026-12-05
+version: 10.0.0
+codename: Paper & Vermilion
+updated: 2026-12-15
 ---
+
+# LuVisage Blog — Design System（当前 v10 · 纸白与朱红）
+
+> **现行事实源：`app/globals.css` 末尾的 `--ds-*` 令牌层（原 `app/ds.css` 已并入并删除）。**
+> 全站页面（首页、课程三页、文章五页、归档 / 分类 / 标签 / 系列、搜索、关于、订阅、书签、条款页、UI 实验室、404 / 500）只用这一层。
+> **本文件后半段的 v9 及更早内容是历史档案**：只有课时交互组件（代码块、实验台、测验、API 控制台）
+> 与 `.prose` 基础样式还在用旧令牌，不要按它们改新页面。
+
+## v10 的定位
+
+把博客当成一份排好版的讲义：纸白画布、发丝线分栏、等宽标注、只有一个朱红。
+
+- 层级靠**字重、留白、1px 线、一个强调色**建立；没有卡片阴影、玻璃、渐变、抽象图形。
+- 朱红只标三件事：**你在哪 / 完成了什么 / 什么可交互**。站名只染一个字母。
+- 全站统一无衬线 + 等宽，不引入中文 webfont。
+- 课程树必须是静态 HTML；窄屏用原生 `<details>` 收课程树与本页目录，不写抽屉。
+
+## 令牌（`app/globals.css` 末尾，`:root` + `.dark` 两层）
+
+| 令牌 | 亮 | 暗 | 用途 |
+|---|---|---|---|
+| `--ds-canvas` | `#FAF9F6` | `#0C0D0F` | 画布 |
+| `--ds-surface` | `#FFFFFF` | `#141518` | 浮层与卡片底 |
+| `--ds-surface-2` | `#F3F2EE` | `#1B1D21` | 次级面（骨架、代码块头） |
+| `--ds-ink` | `#17181C` | `#EDEDEF` | 正文与标题 |
+| `--ds-ink-2` | `#4A4D55` | `#A8ACB5` | 次要文字 |
+| `--ds-ink-3` | `#6B6F78` | `#8B909A` | 元信息与等宽标注 |
+| `--ds-line` | `#E4E2DC` | `#26282D` | 发丝线 |
+| `--ds-line-strong` | `#CFCCC4` | `#34373D` | 控件描边与 hover |
+| `--ds-accent` | `#D93A1E` | `#FF6A4D` | 强调底色（按钮、进度点） |
+| `--ds-accent-text` | `#B8301A` | `#FF8A70` | 强调文字（链接、当前项） |
+| `--ds-accent-soft` | `#FBEAE5` | `#2A1512` | 强调浅底 |
+| `--ds-on-accent` | `#FFFFFF` | `#0C0D0F` | 强调底上的字 |
+| `--ds-scrim` | `rgba(12, 13, 15, 0.4)` | `rgba(0, 0, 0, 0.55)` | 抽屉遮罩 |
+
+- 形状与尺度：`--ds-r-1` 4px / `--ds-r-2` 8px / `--ds-r-3` 12px；`--ds-measure` 680px 是阅读栏上限（课时页实测 616px）。
+- 字体：`--ds-font-sans`（系统无衬线栈）与 `--ds-font-mono`（等宽栈）。
+- 唯一真阴影：`--shadow-ds-pop`（浮层），亮暗各一条；其余一律是发丝线描边。
+- **字阶写在组件里**：新页面用 `text-[Npx]` 的 11 / 11.5 / 12.5 / 13 / 14 / 15 / 17 / 19 / 26 / 30 / 32 / 40 档；CSS 里的 `--text-*` 是旧层字阶，不要混用。
+
+## 版面
+
+- 容器 `main` 1200px；页头高 64px，5 项导航（课程 / 文章 / 归档 / 关于 / 订阅）+ 搜索（键帽随平台：Mac ⌘K / 其它 Ctrl K）+ 主题切换 + 窄屏汉堡。
+- 课时页：xl 三栏 `240px + minmax(0,680px) + 200px`（课程树 / 正文 / 本页目录），lg 两栏，窄屏两棵树都进原生 `<details>`。
+- 文章页：xl 两栏 `minmax(0,680px) + 200px`；正文之后依次是系列位置、相关文章、许可、评论。
+- 列表页一律「日期列固定宽 + 标题 + 两行摘要 + 等宽元信息」，行间 1px 线。
+- 面包屑只在深层页出现；末项要么是当前页（`aria-current="page"`），要么是指向父级的链接（文章页把标题留给 h1）。
+
+## 组件（`components/`）
+
+- `shell/`：`skip-link`、`site-header`、`site-footer`、`breadcrumb`、`moved`（旧路由的静态跳转页）。
+- `learn/`：`course-tree`（静态）、`course-lesson-list`（状态点三态：未开始 / 进行中 / 已完成，每个点带 `aria-label`）、`lesson-view`、`course-overview`、`toc-rail`、`mark-done`、`course-continue`、`course-progress-line`、`home-continue`。
+- `post/`：`post-row`、`post-list`、`pagination`（44px 触控目标，当前页走 `--ds-accent-text`）、`tag-chip`、`post-sidebar`、`post-license`、`related-posts`。
+- 交互：`theme-toggle`、`bookmark-button`、`social-share`、`search-page`、`subscribe-card`、`giscus-comments`、`code-block-enhancer`。
+
+## 动效
+
+- 时长只用站内档位（200 / 300 / 400 / 800 / 1200ms，reduce 归零）；缓动只用 `var(--ease)` / `var(--ease-out)`。
+- 只动 transform / opacity / color 系 —— 阅读进度条因此用 `scaleX` 而不是 `width`。
+- 闸门在 `scripts/ui-discipline.mjs`（R1–R8），随 `npm run check` 跑。
+
+## 无 JS 与索引
+
+- `<main>` 带 `data-pagefind-body`；pagefind 只索引带该标记的页面，并且**不索引 `<nav>` / `<header>` / `<footer>` 内的文本**（`<aside>` 会索引，所以课程树本身必须是 `<nav>`）。
+- 纯 chrome 控件（主题切换、汉堡、搜索框、收藏、复制、标记完成）一律 `data-js-only`，关掉 JS 时由 `<noscript>` 样式整块摘除，不留死按钮。
+- 课程树、课时正文、列表、面包屑都是静态 HTML，关掉 JS 照常可读可点。
+
+## 页面清单
+
+- 新设计：首页、`/learn`、`/learn/[course]`、课时与随查页、`/posts` 与分页、文章页、`/archive`、`/categories`、`/tags`、`/series`、搜索、关于、订阅、书签、`/privacy`、`/terms`、`/ui-lab`、404、500。
+- 跳转页：`/now`、`/uses`、`/projects`、`/friends` 指向 `/about/#…`（meta refresh + noindex + 可见链接 + 不进索引）。
+- 条款页与 UI 实验室的正文用 `.prose ds-prose`：阅读面的字号与留白来自 `--ds-*`，代码块 / 表格 / KaTeX 仍由 `.prose` 基础样式提供。
+
+---
+
+## 以下是 v9 及更早的设计系统（历史档案，仅课时交互组件与 `.prose` 基础样式还在用）
 
 # LuVisage Blog — Design System（当前 v9 · Grid Editorial）
 
@@ -549,7 +625,7 @@ Anthropic 的界面近乎纯排版：层级不靠阴影与装饰，而靠 1px �
 
 - **方印锚点**：`.editorial__seal` 刊头右端朱砂方印「志」，72px / 楷体 40px（≤640px 48 / 26），`--color-primary` 底 `--on-accent` 字随模式翻；aria-hidden、不可选。刊头 flex 化（main flex:1 min-width:0），pb 24。
 - **主笔与署名**：计量行首格 `作者名 主笔`；侧栏关于本站 `.side-about__name`（title 族 15/700）首行立名。
-- **⌘K 契约**：header 全局 Meta/Ctrl+K——站外 push `/search`、站内聚焦搜索输入框（`startsWith` 兼容 trailingSlash）；header kbd / 输入行 kbd / masthead counter 三处文案随平台 ⌘K / Ctrl K。
+- **⌘K 契约**：header 全局 Meta/Ctrl+K——站外 push `/search`、站内聚焦搜索输入框（`startsWith` 兼容 trailingSlash）。三处键帽（页头 kbd / 搜索页说明行 / 搜索页输入行 kbd）随平台切文案：Mac 是 ⌘K、其它是 Ctrl K。平台判断写在 `app/layout.tsx` 的 head 预置脚本里，首帧前给 `<html>` 打上 `is-mac`；两套变体都渲染，由 `app/globals.css` 的 `.kbd-mac` / `.kbd-other` 选面 —— 放进组件里等水合再翻面，Mac 上会先闪一帧 Ctrl K（台账 §11.100）。⌘ 一律用内联 SVG（`IconCommand`），不靠字体兜底（§11.98 / §11.102）。关掉 JS 时没有 `is-mac`，三处都显示 Ctrl K。
 - **文末订阅**：`.post-subscribe` 复用 SubscribeCard，相关文章与评论之间；line-strong 顶线 + pt 22，h2 15/700 title 族。
 - **密度**：索引行 18/20、摘要单行 clamp、节 32/8、head pt 10、tags mt 10；首屏 900px 完整 2 起头 3（superseding §5.4 的行 26/28 与刊头 pb 32）。
 - **CSP**：style-src 增 `https://giscus.app`（client.js 往父文档注 default.css，不放行整条被拒）。

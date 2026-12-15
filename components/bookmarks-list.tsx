@@ -3,9 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { format, parseISO } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
-import { IconArrowRight, IconBookmark, IconX } from '@tabler/icons-react'
-import { EmptyState } from '@/components/ui/empty-state'
+import { IconX } from '@tabler/icons-react'
 import { isStorageAvailable, readBookmarks, removeBookmark, subscribeBookmarks } from '@/lib/bookmarks'
 import type { PostMeta } from '@/lib/posts'
 
@@ -34,7 +32,7 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
       setItems(
         readBookmarks()
           .map((slug) => bySlug.get(slug))
-          .filter((post): post is PostMeta => Boolean(post))
+          .filter((post): post is PostMeta => Boolean(post)),
       )
       setReady(true)
     }
@@ -48,7 +46,7 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
     pendingFocus.current = null
 
     // 目标必须等 React 提交完新列表后才会存在，所以放到 effect 里而不是事件里。
-    // 移走最后一条时列表会整体换成空状态，就把焦点交给「去读文章」。
+    // 移走最后一条时列表会整体换成空态，就把焦点交给「去读文章」。
     const next =
       target === 'empty'
         ? emptyRef.current?.querySelector<HTMLElement>('a, button')
@@ -80,29 +78,20 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
   if (!ready) {
     body = (
       <>
-        <p className="body-sm" data-js-only style={{ color: 'var(--muted)' }}>
+        <p className="text-[14px] text-ds-ink-3" data-js-only>
           正在读取本机收藏…
         </p>
-        {/* 骨架与真行同形（同一个 .bookmarks-row、同一套行高与间距），列表出现时版面不再整体下移。
-            骨架对读屏隐藏，状态由下面那段 live region 负责。 */}
-        <ul className="bookmarks-list" data-js-only aria-hidden="true">
+        <ul className="mt-4 border-t border-ds-line" data-js-only aria-hidden="true">
           {[0, 1, 2].map((i) => (
-            <li key={i} className="bookmarks-row">
-              <div className="bookmarks-row__main">
-                <div className="bookmarks-row__meta">
-                  <span className="skeleton-line" style={{ width: '64px', height: '13px' }} />
-                  <span className="skeleton-line" style={{ width: '84px', height: '13px' }} />
-                </div>
-                <span className="skeleton-line" style={{ width: '58%', height: '24px', marginTop: '11px' }} />
-                <span className="skeleton-line" style={{ width: '92%', height: '14px', marginTop: '11px' }} />
-                <span className="skeleton-line" style={{ width: '46%', height: '14px', marginTop: '6px' }} />
-              </div>
-              <span className="skeleton-line" style={{ width: '40px', height: '40px', flexShrink: 0 }} />
+            <li key={i} className="border-b border-ds-line py-5">
+              <div className="h-3 w-40 bg-ds-surface-2" />
+              <div className="mt-3 h-4 w-3/5 bg-ds-surface-2" />
+              <div className="mt-2 h-3 w-4/5 bg-ds-surface-2" />
             </li>
           ))}
         </ul>
         <noscript>
-          <p className="body-sm" style={{ color: 'var(--muted)' }}>
+          <p className="text-[14px] text-ds-ink-3">
             收藏夹保存在当前浏览器里，读取它需要启用 JavaScript；这份清单不会上传到任何服务器。
           </p>
         </noscript>
@@ -111,62 +100,61 @@ export function BookmarksList({ posts }: { posts: PostMeta[] }) {
   } else if (!available) {
     body = (
       <div ref={emptyRef}>
-        <EmptyState
-          icon={<IconBookmark size={36} strokeWidth={1.5} style={{ color: 'var(--accent-text)' }} />}
-          title="收藏夹不可用"
-          description="当前浏览器禁用了本地存储，收藏夹读不出来；文章页的「收藏」按钮也会显示为不可用。"
-        />
+        <p className="mt-8 border-t border-ds-line pt-8 text-[15px] leading-[1.8] text-ds-ink-2">
+          收藏夹不可用：当前浏览器禁用了本地存储，收藏读不出来；文章页的「收藏」按钮也会显示为不可用。
+        </p>
       </div>
     )
   } else if (items.length === 0) {
     body = (
       <div ref={emptyRef}>
-        <EmptyState
-          icon={<IconBookmark size={36} strokeWidth={1.5} style={{ color: 'var(--accent-text)' }} />}
-          title="收藏夹还是空的"
-          description="文章页的「收藏」按钮会把文章存进当前浏览器，不需要账号，也不会上传任何数据。"
-          action={{ label: '去读文章', href: '/posts', icon: <IconArrowRight size={15} strokeWidth={1.75} /> }}
-        />
+        <p className="mt-8 border-t border-ds-line pt-8 text-[15px] leading-[1.8] text-ds-ink-2">
+          收藏夹还是空的。文章页的「收藏」按钮会把文章存进当前浏览器，不需要账号，也不会上传任何数据。
+        </p>
+        <p className="mt-4">
+          <Link href="/posts" className="text-[15px] text-ds-accent-text underline underline-offset-[3px]">
+            去读文章
+          </Link>
+        </p>
       </div>
     )
   } else {
     body = (
-      <section aria-labelledby="bookmarks-list-title">
-        <div className="bookmarks-toolbar">
-          <h2 id="bookmarks-list-title" className="eyebrow">
+      <section aria-labelledby="bookmarks-list-title" className="mt-12">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="bookmarks-list-title" className="font-mono text-[12.5px] text-ds-ink-3">
             已收藏 · {items.length} 篇
           </h2>
-          <span className="caption" style={{ color: 'var(--muted)' }}>
-            仅保存在此浏览器
-          </span>
+          <span className="font-mono text-[12.5px] text-ds-ink-3">仅保存在此浏览器</span>
         </div>
 
-        <ul ref={listRef} className="bookmarks-list" tabIndex={-1} aria-label="收藏的文章">
+        <ul ref={listRef} className="mt-4 border-t border-ds-line" tabIndex={-1} aria-label="收藏的文章">
           {items.map((post) => (
-            <li key={post.slug} className="bookmarks-row">
-              <div className="bookmarks-row__main">
-                <div className="bookmarks-row__meta">
-                  {post.category && <span className="eyebrow eyebrow-accent">{post.category}</span>}
-                  <span className="meta">{format(parseISO(post.date), 'yyyy.MM.dd', { locale: zhCN })}</span>
-                  <span className="meta">{post.readingTime} 分钟</span>
-                </div>
+            <li key={post.slug} className="flex items-start gap-4 border-b border-ds-line py-5">
+              <div className="min-w-0 flex-1">
+                <p className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+                  {post.category ? `${post.category} · ` : ''}
+                  {format(parseISO(post.date), 'yyyy.MM.dd')} · {post.readingTime} 分钟
+                </p>
                 <Link
                   href={`/posts/${post.slug}`}
                   data-bookmark-link={post.slug}
-                  className="bookmarks-row__title"
+                  className="mt-1 block text-[17px] font-medium text-ds-ink transition-colors duration-200 hover:text-ds-accent-text"
                 >
                   {post.title}
                 </Link>
-                {post.description && <p className="bookmarks-row__desc">{post.description}</p>}
+                {post.description && (
+                  <p className="mt-1 line-clamp-2 text-[14px] leading-[1.6] text-ds-ink-2">{post.description}</p>
+                )}
               </div>
               <button
                 type="button"
                 onClick={() => handleRemove(post.slug)}
-                className="bookmarks-row__remove pressable"
+                className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-ds-1 border border-ds-line text-ds-ink-2 transition-colors duration-200 hover:border-ds-line-strong hover:text-ds-ink"
                 aria-label={`从收藏夹移除《${post.title}》`}
                 title="移出收藏"
               >
-                <IconX size={15} strokeWidth={1.75} />
+                <IconX size={16} strokeWidth={1.5} />
               </button>
             </li>
           ))}

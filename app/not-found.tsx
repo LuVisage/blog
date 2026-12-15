@@ -1,69 +1,82 @@
 import Link from 'next/link'
-import { NAV_LINKS } from '@/lib/constants'
-import { FigurePlate } from '@/components/figure-plate'
+import { basePathUrl } from '@/lib/constants'
+import { getAllPosts } from '@/lib/posts'
+import { COURSES, COURSE_IDS } from '@/lib/curriculum'
+import { COURSE_NAMES } from '@/lib/courses'
 
+/**
+ * 404：给一条能走的路，而不是俏皮话。
+ * 搜索框是普通 GET 表单，关掉 JS 也能用；提交后由 /search 读 q 参数。
+ */
 export default function NotFound() {
+  const courses = COURSE_IDS.map((id) => ({ id, name: COURSE_NAMES[id], path: COURSES[id].path }))
+  const recent = getAllPosts().slice(0, 3)
+
   return (
-    <div>
-      <div
-        className="flex items-center justify-between gap-4 py-2.5"
-        style={{ borderTop: '1px solid var(--line)', borderBottom: '1px solid var(--line)' }}
-      >
-        <span className="eyebrow">错误 404 — Not Found</span>
-        <span className="eyebrow eyebrow-accent">此路不通</span>
-      </div>
+    <div className="font-sans">
+      <header className="pt-4 sm:pt-8">
+        <p className="font-mono text-[12.5px] text-ds-ink-3">404</p>
+        <h1 className="mt-2 text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">
+          这个地址没有内容
+        </h1>
+        <p className="mt-3 max-w-measure text-[17px] leading-[1.8] text-ds-ink-2">
+          页面可能改名了、删掉了，或者链接里有一个字符不对。
+        </p>
+      </header>
 
-      <div className="pt-12 sm:pt-16 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-12 lg:gap-16 items-start">
-        <div>
-          <h1
-            className="font-serif font-black"
-            style={{
-              fontSize: 'clamp(72px, 16vw, 160px)',
-              lineHeight: 0.9,
-              letterSpacing: 'var(--tracking-display)',
-              color: 'var(--ink)',
-              fontVariantNumeric: 'lining-nums',
-            }}
-          >
-            404<span style={{ color: 'var(--accent-text)' }}>.</span>
-          </h1>
-          <p className="heading-2 mt-6">这个地址上没有内容。</p>
-          <p className="body-md mt-3 max-w-md">
-            页面可能改名了、删掉了，或者链接里有一个字符不对。
-          </p>
-          <div className="flex flex-wrap items-center gap-3 mt-8">
-            <Link href="/" className="btn-primary">回到首页</Link>
-            <Link href="/posts" className="btn-secondary">全部文章</Link>
-            <Link href="/archive" className="btn-ghost">按时间翻</Link>
-          </div>
-          <FigurePlate
-            className="mt-10 max-w-[560px]"
-            src="/fig/sky-city.webp"
-            alt="漫画木刻笔触的浮空城市：云海上林立着复古未来的楼群"
-            width={1280}
-            height={790}
-          />
-        </div>
+      {/* 站点是 trailingSlash: true，action 必须带尾斜杠，否则会落到一个不存在的 /search.html。 */}
+      <form action={basePathUrl('/search/')} method="get" className="mt-8 flex items-center gap-3 border-b border-ds-line pb-3">
+        <label htmlFor="notfound-search" className="sr-only">
+          搜索全站内容
+        </label>
+        <input
+          id="notfound-search"
+          name="q"
+          type="text"
+          placeholder="搜课时、文章、标签"
+          className="min-w-0 flex-1 bg-transparent text-[17px] text-ds-ink outline-none"
+        />
+        <button
+          type="submit"
+          className="inline-flex min-h-11 flex-none items-center rounded-ds-1 bg-ds-accent px-4 text-[14px] font-medium text-ds-on-accent transition-transform duration-200 active:scale-[.98]"
+        >
+          搜索
+        </button>
+      </form>
 
-        <nav aria-label="站点栏目">
-          <div className="eyebrow mb-4">栏目</div>
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="group flex items-baseline gap-4 py-3.5 rule"
-            >
-              <span
-                className="font-serif font-bold transition-colors group-hover:text-[var(--accent-text)] tint-ink"
-                style={{ fontSize: 18 }}
+      <section className="mt-16">
+        <h2 className="text-[19px] font-semibold text-ds-ink">你可能想找</h2>
+        <ul className="mt-4 border-t border-ds-line">
+          {courses.map((course) => (
+            <li key={course.id} className="border-b border-ds-line">
+              <Link
+                href={course.path}
+                className="flex min-h-11 items-center text-[15px] text-ds-ink-2 transition-colors duration-200 hover:text-ds-ink"
               >
-                {link.label}
-              </span>
-            </Link>
+                {course.name}
+              </Link>
+            </li>
           ))}
-          <div className="rule" />
-        </nav>
-      </div>
+        </ul>
+      </section>
+
+      {recent.length > 0 && (
+        <section className="mt-16">
+          <h2 className="text-[19px] font-semibold text-ds-ink">最近写的</h2>
+          <ul className="mt-4 border-t border-ds-line">
+            {recent.map((post) => (
+              <li key={post.slug} className="border-b border-ds-line">
+                <Link
+                  href={`/posts/${post.slug}`}
+                  className="flex min-h-11 items-center text-[15px] text-ds-ink-2 transition-colors duration-200 hover:text-ds-ink"
+                >
+                  {post.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

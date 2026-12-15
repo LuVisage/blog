@@ -1,16 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { IconArrowRight } from '@tabler/icons-react'
 import { siteUrl } from '@/lib/constants'
-import { COURSES, getCurriculumStats, getReferencePages, getWeeks, lessonHref, type CourseId } from '@/lib/curriculum'
-import { simLessonCount } from '@/lib/sim/registry'
-import { PageMasthead } from '@/components/page-masthead'
-import { Ledger, LedgerRow } from '@/components/ledger-row'
-import { CourseProgress } from '@/components/learn/course-progress'
+import { COURSES, getCurriculumStats, type CourseId } from '@/lib/curriculum'
+import { CourseProgressLine } from '@/components/learn/course-progress-line'
 
 export const metadata: Metadata = {
-  title: '交互教程',
-  description: '五门成体系的交互教程：开发工具链、机器学习与深度学习 17 周、Python 工程化与后端实战、从零到生产级 Agent，以及 CCF CSP 认证冲刺。课次、周次与进度都在页面上，进度只存在你自己的浏览器里。',
+  title: '课程',
+  description:
+    '五门成体系的教程：开发工具链、机器学习与深度学习 17 周、Python 工程化与后端实战、从零到生产级 Agent，以及 CCF CSP 认证冲刺。课次、周次与进度都在页面上，进度只存在你自己的浏览器里。',
   alternates: { canonical: siteUrl('learn') },
 }
 
@@ -48,148 +45,89 @@ const CARDS: { course: CourseId; name: string; tagline: string }[] = [
 ]
 
 export default function LearnPage() {
-  const courses = CARDS.map((card) => ({
-    ...card,
-    stats: getCurriculumStats(card.course),
-    labs: simLessonCount(card.course),
-    weeks: getWeeks(card.course),
-    references: getReferencePages(card.course),
-  }))
-
+  const courses = CARDS.map((card) => ({ ...card, stats: getCurriculumStats(card.course) }))
   const totalLessons = courses.reduce((sum, c) => sum + c.stats.lessons, 0)
   const totalMinutes = courses.reduce((sum, c) => sum + c.stats.minutes, 0)
 
   return (
-    <div className="py-12 sm:py-16">
-      <PageMasthead
-        breadcrumb={[{ label: '首页', href: '/' }, { label: '教程' }]}
-        eyebrow="Learn / 交互教程"
-        title="跟着做完的教程"
-        lead="这里放的是我自己按天推进过的学习计划，改成了可以打卡的网页版：一课一天，读完做勾选，进度留在你自己的浏览器里。"
-        counter={`${courses.length} 门课 · ${totalLessons} 课 · ${totalMinutes} 分钟`}
-      />
+    <div className="font-sans">
+      <header className="pt-4 sm:pt-8">
+        <h1 className="text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">课程</h1>
+        <p className="mt-3 max-w-measure text-[17px] leading-[1.8] text-ds-ink-2">
+          这里放的是我自己按天推进过的学习计划，改成了可以打卡的网页版：一课一天，读完做勾选，进度留在你自己的浏览器里。
+        </p>
+        <p className="mt-4 font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+          {courses.length} 门课 · {totalLessons} 课时 · {totalMinutes} 分钟
+        </p>
+      </header>
 
-      <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
-        <div className="min-w-0">
-          <section className="mb-14" style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--space-20)' }}>
-            <h2 className="section-title mb-3">推荐学习路径</h2>
-            <p className="body-sm max-w-3xl">
-              想走「AI 应用工程师」这条路，按下面的顺序推进，知识点是一条线接一条线的：
-              <strong>工具箱</strong>里只有「新机起步」几篇（版本控制、Python 环境、VSCode、终端）是所有课程的前置，其余按需查；
-              <strong>机器学习与深度学习 17 周</strong>补齐模型原理，Week16 的大语言模型正好讲到 Agent 课的门口，每周附可检验的复盘清单；
-              <strong>Python 工程化与后端实战</strong>把模型装进服务，Week1–2 可与基础课并行；
-              最后<strong>Agent 课</strong>把前两块拼成生产级项目。
-              <strong>CSP 冲刺</strong>是独立的备考线，随时可以插进来。
-              跨课程的统一术语见{' '}
-              <Link href="/learn/ml/glossary" className="link-underline tint-accent">
-                术语表
-              </Link>
-              。
-            </p>
-            <p className="meta mt-3">
-              工具箱「新机起步」→ ml Week00–16 → backend Week1–5 → agent 40 天（CSP 随时）
-            </p>
-          </section>
+      <section className="mt-12" aria-labelledby="learn-path">
+        <h2 id="learn-path" className="text-[19px] font-semibold text-ds-ink">
+          推荐学习路径
+        </h2>
+        <p className="mt-3 max-w-measure text-[14px] leading-[1.7] text-ds-ink-2">
+          想走「AI 应用工程师」这条路，按下面的顺序推进，知识点是一条线接一条线的：<strong>工具箱</strong>
+          里只有「新机起步」几篇是所有课程的前置，其余按需查；<strong>机器学习与深度学习 17 周</strong>
+          补齐模型原理；<strong>Python 工程化与后端实战</strong>把模型装进服务；最后<strong>Agent 课</strong>
+          把前两块拼成生产级项目。<strong>CSP 冲刺</strong>是独立的备考线，随时可以插进来。跨课程的统一术语见{' '}
+          <Link href="/learn/ml/glossary" className="text-ds-accent-text underline underline-offset-[3px]">
+            术语表
+          </Link>
+          。
+        </p>
+      </section>
 
-          <div className="space-y-16">
-            {courses.map((course) => (
-              <section
-                key={course.course}
-                id={`course-${course.course}`}
-                style={{ scrollMarginTop: '5rem' }}
-              >
-            <div className="mb-2">
-              <h2 className="section-title">
-                <Link href={COURSES[course.course].path} className="hover:text-[var(--accent-text)] transition-colors">
-                  {course.name}
+      {/* 5 门课用纵向行而不是栅格：条目少的时候，行更利于横向比较。 */}
+      <ul className="mt-12 divide-y divide-ds-line border-t border-ds-line">
+        {courses.map((course) => (
+          <li key={course.course} className="py-8">
+            <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
+              <div>
+                <h2 className="text-[19px] font-semibold">
+                  <Link
+                    href={COURSES[course.course].path}
+                    className="text-ds-ink transition-colors duration-200 hover:text-ds-accent-text"
+                  >
+                    {course.name}
+                  </Link>
+                </h2>
+                <p className="mt-2 max-w-measure text-[14px] leading-[1.7] text-ds-ink-2">{course.tagline}</p>
+              </div>
+              <div>
+                <p className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+                  {course.stats.weeks} 周 · {course.stats.lessons} 课 · {course.stats.minutes} 分钟
+                </p>
+                <div className="mt-3">
+                  <CourseProgressLine course={course.course} total={course.stats.lessons} />
+                </div>
+                <Link
+                  href={COURSES[course.course].path}
+                  className="mt-4 inline-flex min-h-11 items-center text-[14px] text-ds-accent-text"
+                >
+                  进入课程
                 </Link>
-                <span className="meta ml-2">{course.stats.lessons} 课</span>
-              </h2>
-              <p className="body-sm mt-2 max-w-2xl">{course.tagline}</p>
+              </div>
             </div>
-
-            <Ledger>
-              {course.weeks.map(({ week, title, blurb, lessons }) => (
-                <LedgerRow
-                  key={week}
-                  href={lessonHref(course.course, lessons[0].slug)}
-                  label={week === 0 ? 'Day 0' : `Week ${String(week).padStart(2, '0')}`}
-                  title={title}
-                  desc={blurb}
-                  meta={`${lessons.length} 课 · ${lessons.reduce((sum, l) => sum + l.readingTime, 0)} 分钟`}
-                />
-              ))}
-              {course.references.map((page) => (
-                <LedgerRow
-                  key={page.slug}
-                  href={lessonHref(course.course, page.slug)}
-                  label="随查"
-                  title={page.title}
-                  desc={page.lead}
-                  meta={`${page.readingTime} 分钟`}
-                />
-              ))}
-            </Ledger>
-
-            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link
-                href={COURSES[course.course].path}
-                className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm"
-              >
-                进入课程
-                <IconArrowRight size={15} strokeWidth={2} />
-              </Link>
-              <CourseProgress
-                course={course.course}
-                slugs={course.weeks.flatMap((week) => week.lessons.map((lesson) => lesson.slug))}
-              />
-              <span className="meta">
-                {course.stats.weeks} 周 · {course.stats.minutes} 分钟
-                {course.labs ? ` · ${course.labs} 课带实验台` : ''}
-              </span>
-            </div>
-          </section>
+          </li>
         ))}
-          </div>
+      </ul>
 
-          <section className="mt-16 pt-8 grid gap-10 md:grid-cols-2" style={{ borderTop: '1px solid var(--line-strong)' }}>
-            <div>
-              <h3 className="section-title mb-4">进度是怎么存的</h3>
-              <ul className="space-y-3 body-sm">
-                <li>勾选、完成标记全部写在这台设备的浏览器里，各门课各存各的，互不覆盖；不上传，也不需要账号。</li>
-                <li>换设备或清缓存会归零，每门课页面上的重置按钮随时可以手动清空。</li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="section-title mb-4">还有一件事</h3>
-              <ul className="space-y-3 body-sm">
-                <li>教程正文里的实验台全部在浏览器里算，标注「演示数据」的是为了讲清机制造的样例，不是实测结果。</li>
-                <li>需要花真钱的部分只有 Agent 课的「真实调用」，那要用你自己的 Key、你自己的额度。</li>
-              </ul>
-            </div>
-          </section>
+      <section className="mt-16 grid gap-10 border-t border-ds-line pt-8 md:grid-cols-2">
+        <div>
+          <h2 className="text-[19px] font-semibold text-ds-ink">进度是怎么存的</h2>
+          <ul className="mt-3 space-y-3 text-[14px] leading-[1.7] text-ds-ink-2">
+            <li>勾选、完成标记全部写在这台设备的浏览器里，各门课各存各的，互不覆盖；不上传，也不需要账号。</li>
+            <li>换设备或清缓存会归零。</li>
+          </ul>
         </div>
-
-        {/* 这一页按周排开有 239 行，光靠滚没有方向感；给一条课程跳转栏。
-            栏本身很短，粘性行程因此很宽（§11.12 的行程约束）。 */}
-        <aside className="index-rail lg:sticky lg:top-28">
-          <span className="eyebrow mb-3 block">课程跳转</span>
-          <nav aria-label="课程跳转">
-            {courses.map((course) => (
-              <a
-                key={course.course}
-                href={`#course-${course.course}`}
-                className="row-line pressable group flex items-baseline gap-3 py-2 text-sm rule"
-              >
-                <span className="min-w-0 flex-1 truncate transition-colors group-hover:text-[var(--accent-text)]">
-                  {course.name}
-                </span>
-                <span className="meta tabular-nums flex-shrink-0">{course.stats.lessons}</span>
-              </a>
-            ))}
-          </nav>
-        </aside>
-      </div>
+        <div>
+          <h2 className="text-[19px] font-semibold text-ds-ink">还有一件事</h2>
+          <ul className="mt-3 space-y-3 text-[14px] leading-[1.7] text-ds-ink-2">
+            <li>教程正文里的实验台全部在浏览器里算，标注「演示数据」的是为了讲清机制制造的样例，不是实测结果。</li>
+            <li>需要花真钱的部分只有 Agent 课的「真实调用」，那要用你自己的 Key、你自己的额度。</li>
+          </ul>
+        </div>
+      </section>
     </div>
   )
 }

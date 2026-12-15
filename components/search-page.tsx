@@ -3,8 +3,7 @@
 import { useState, useEffect, useRef, useCallback, Fragment } from 'react'
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { IconSearch, IconCommand, IconX } from '@tabler/icons-react'
-import { PageMasthead } from '@/components/page-masthead'
+import { IconCommand, IconSearch, IconX } from '@tabler/icons-react'
 import { BASE_PATH, basePathUrl } from '@/lib/constants'
 
 /** 只声明本页用到的 pagefind 字段，其余交给它自己负责。 */
@@ -29,15 +28,19 @@ declare global {
 
 type Kind = '文章' | '教程' | '分类' | '标签' | '系列' | '栏目'
 const FILTERS = ['全部', '文章', '教程', '分类', '标签', '系列', '栏目'] as const
-type Filter = typeof FILTERS[number]
+type Filter = (typeof FILTERS)[number]
 
 /** 一次最多铺开多少条；再多走「显示更多」，避免几十条结果把页面拉到无限长。 */
 const RESULT_PAGE = 30
+
+/** 空态给的建议词：都是站内确有内容的关键词。 */
+const SUGGESTIONS = ['Agent', 'LangGraph', 'RAG', 'PyTorch', 'Docker']
 
 interface SearchResult {
   title: string
   url: string
   kind: Kind
+  course: string | null
   excerpt?: string
 }
 
@@ -57,6 +60,12 @@ export interface Recent {
   minutes: number
 }
 
+export interface CourseRef {
+  id: string
+  name: string
+  path: string
+}
+
 /** pagefind 报的 URL 自带部署前缀（/blog/posts/x/），先摘掉再喂给 next/link，
     否则它会再加一次 basePath，变成 /blog/blog/。 */
 function routePath(url: string): string {
@@ -74,10 +83,16 @@ function resultKind(url: string): Kind | null {
   if (/^\/categories\/[^/]+\/$/.test(path)) return '分类'
   if (/^\/tags\/[^/]+\/$/.test(path)) return '标签'
   if (/^\/series\/[^/]+\/$/.test(path)) return '系列'
-  if (/^\/(posts|learn|categories|tags|series|archive|projects|friends|about|search)\/$/.test(path)) return '栏目'
+  if (/^\/(posts|learn|categories|tags|series|archive|about|search)\/$/.test(path)) return '栏目'
   // 独立页面此前不在白名单里：搜「收藏」搜不到 /bookmarks，且丢弃是静默的。
   if (/^\/(bookmarks|now|uses|subscribe|terms|privacy)\/$/.test(path)) return '栏目'
   return null
+}
+
+/** 教程与课程页归到具体课程上，课程筛选靠它。 */
+function resultCourse(url: string): string | null {
+  const match = /^\/learn\/([^/]+)\//.exec(routePath(url))
+  return match ? match[1] : null
 }
 
 /**
@@ -100,7 +115,7 @@ function Excerpt({ text }: { text: string }) {
       {parts.map((part, i) => {
         const marked = /^<mark>([\s\S]*?)<\/mark>$/.exec(part)
         return marked ? (
-          <mark key={i} className="apple-mark">{decodeEntities(marked[1])}</mark>
+          <mark key={i} className="ds-mark">{decodeEntities(marked[1])}</mark>
         ) : (
           <Fragment key={i}>{decodeEntities(part)}</Fragment>
         )
@@ -123,34 +138,38 @@ function Highlight({ text, term }: { text: string; term: string }) {
       break
     }
     if (at > cursor) parts.push(text.slice(cursor, at))
-    parts.push(<mark key={at} className="apple-mark">{text.slice(at, at + needle.length)}</mark>)
+    parts.push(<mark key={at} className="ds-mark">{text.slice(at, at + needle.length)}</mark>)
     cursor = at + needle.length
   }
   return <>{parts}</>
 }
 
 function EmptyBlock({ children }: { children: ReactNode }) {
-  return <div className="pt-14 pb-6 text-center rule">{children}</div>
+  return <div className="mt-8 border-t border-ds-line pt-8">{children}</div>
 }
 
-export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent[] }) {
+export function SearchPage({ starts, recent, courses }: { starts: Start[]; recent: Recent[]; courses: CourseRef[] }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('全部')
+  const [courseFilter, setCourseFilter] = useState<string>('全部')
   const [results, setResults] = useState<SearchResult[]>([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
   const [ready, setReady] = useState(false)
   const [visible, setVisible] = useState(RESULT_PAGE)
-  const [isMac, setIsMac] = useState(false)
   const pagefindRef = useRef<Pagefind | null>(null)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   // 搜索请求的递增序号：debounce 只推迟「发起」，不保护「返回」。
   const seqRef = useRef(0)
 
-  useEffect(() => setIsMac(/Mac|iPhone|iPad|iPod/.test(navigator.platform)), [])
+  // 404 页的搜索框是一个普通 GET 表单，落到这里时把 q 读进输入框。
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q')
+    if (q) setQuery(q)
+  }, [])
 
-  // 不用 autoFocus：它在 hydration commit 才开火，而搜索子树等 pagefind、比刊头晚
+  // 不用 autoFocus：它在 hydration commit 才开火，而搜索子树等 pagefind、比页头晚
   // commit——抽屉先开的话焦点会被拽到遮罩背后。只在焦点还无人使用时接过来。
   useEffect(() => {
     const a = document.activeElement
@@ -213,7 +232,13 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
         const kind = resultKind(data.url)
         if (!kind || seen.has(data.url)) continue
         seen.add(data.url)
-        unique.push({ title: data.meta?.title || data.url, url: data.url, kind, excerpt: data.excerpt })
+        unique.push({
+          title: data.meta?.title || data.url,
+          url: data.url,
+          kind,
+          course: resultCourse(data.url),
+          excerpt: data.excerpt,
+        })
       }
 
       // 序号守卫：先发起的慢查询可能后返回，不能用旧结果盖掉新结果。
@@ -221,6 +246,7 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
       setResults(unique)
       // 当前筛选档在新结果里一条都没有时退回「全部」，否则会停在「按钮禁用 + 列表空」。
       setFilter((cur) => (cur !== '全部' && !unique.some((r) => r.kind === cur) ? '全部' : cur))
+      setCourseFilter((cur) => (cur !== '全部' && !unique.some((r) => r.course === cur) ? '全部' : cur))
     } catch {
       if (seq !== seqRef.current) return
       setResults([])
@@ -249,55 +275,76 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
     }
   }, [query, doSearch])
 
-  const shown = filter === '全部' ? results : results.filter((r) => r.kind === filter)
+  const byKind = filter === '全部' ? results : results.filter((r) => r.kind === filter)
+  const shown = courseFilter === '全部' ? byKind : byKind.filter((r) => r.course === courseFilter)
   const displayed = shown.slice(0, visible)
 
+  const courseIds = Array.from(new Set(results.map((r) => r.course).filter((id): id is string => Boolean(id))))
+  const coursesInResults = courses.filter((course) => courseIds.includes(course.id))
+
+  // 选中态不能只靠描边变色：加一层 accent-soft 底色，色弱用户也分得出来。
+  const chip = (active: boolean) =>
+    `inline-flex min-h-11 items-center rounded-ds-1 border px-3 text-[13px] transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
+      active
+        ? 'border-ds-accent bg-ds-accent-soft text-ds-accent-text'
+        : 'border-ds-line text-ds-ink-2 hover:border-ds-line-strong'
+    }`
+
   return (
-    <div data-pagefind-ignore>
-      <PageMasthead
-        breadcrumb={[{ label: '首页', href: '/' }, { label: '搜索' }]}
-        eyebrow="搜索 — Search"
-        title="搜索"
-        lead="输入关键词，在文章、教程与各个栏目里找相关内容。"
-        counter={isMac ? '⌘K 随时可用' : 'Ctrl K 随时可用'}
-      />
+    <div data-pagefind-ignore className="font-sans">
+      <header className="pt-4 sm:pt-8">
+        <h1 className="text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">搜索</h1>
+        <p className="mt-3 max-w-measure text-[17px] leading-[1.8] text-ds-ink-2">
+          输入关键词，在文章、教程与各个栏目里找相关内容。
+        </p>
+        {/* 平台选面走 app/layout.tsx 的 is-mac 预置脚本 + globals.css 的 .kbd-mac / .kbd-other，
+            两套都渲染、首帧即对（§11.101）；此前用 isMac 状态，Mac 上要等水合才翻面。
+            ⌘ 与页头键帽一样用内联 SVG（§11.102）：字面量在缺 U+2318 的等宽字体上会退到
+            Cambria Math，与 K 拼成两套字形。 */}
+        <p className="mt-4 font-mono text-[12.5px] text-ds-ink-3">
+          <span className="kbd-mac items-center gap-1">
+            <IconCommand size={12} strokeWidth={1.75} aria-hidden="true" />
+            K 随时可用
+          </span>
+          <span className="kbd-other">Ctrl K 随时可用</span>
+        </p>
+      </header>
 
       {/* 关掉 JS 时这是一具死控件：能打进去但 pagefind 跑不了 ——
           整行摘掉，由下面的 noscript 说明接班。 */}
-      <div className="field-rule relative flex items-center gap-4 pb-4" data-js-only>
-        <IconSearch size={20} strokeWidth={1.75} style={{ color: 'var(--muted)' }} className="flex-shrink-0" />
+      <div className="mt-8 flex items-center gap-3 border-b border-ds-line pb-3" data-js-only>
+        <IconSearch size={18} strokeWidth={1.5} className="flex-none text-ds-ink-3" aria-hidden="true" />
+        <label htmlFor="site-search" className="sr-only">
+          搜索全站内容
+        </label>
         <input
+          id="site-search"
           ref={inputRef}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="搜索文章、教程与栏目…"
           aria-label="搜索全站内容"
-          className="flex-1 min-w-0 bg-transparent border-0 outline-none font-serif"
-          style={{
-            fontSize: 'clamp(20px, 4vw, 28px)',
-            lineHeight: 1.3,
-            color: 'var(--ink)',
-            letterSpacing: '-0.015em',
-          }}
+          className="min-w-0 flex-1 bg-transparent text-[17px] text-ds-ink outline-none"
         />
         {loading ? (
-          <span className="meta flex-shrink-0">检索中</span>
+          <span className="flex-none font-mono text-[12.5px] text-ds-ink-3">检索中</span>
         ) : query ? (
           <button
             onClick={() => setQuery('')}
-            className="btn-ghost h-8 px-2 text-xs flex-shrink-0"
+            className="inline-flex min-h-11 flex-none items-center gap-1 px-2 text-[13px] text-ds-ink-2 transition-colors duration-200 hover:text-ds-ink"
             aria-label="清空搜索"
           >
-            <IconX size={13} strokeWidth={2} />
+            <IconX size={14} strokeWidth={1.5} />
             清除
           </button>
         ) : (
-          <kbd
-            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 text-xs font-mono flex-shrink-0"
-            style={{ border: '1px solid var(--line)', color: 'var(--muted)', borderRadius: 'var(--radius-xs)' }}
-          >
-            {isMac ? <><IconCommand size={11} strokeWidth={2} />K</> : 'Ctrl K'}
+          <kbd className="hidden flex-none items-center gap-1 font-mono text-[12.5px] text-ds-ink-3 sm:inline-flex">
+            <span className="kbd-mac items-center gap-1">
+              <IconCommand size={12} strokeWidth={1.75} aria-hidden="true" />
+              K
+            </span>
+            <span className="kbd-other">Ctrl K</span>
           </kbd>
         )}
       </div>
@@ -307,7 +354,7 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
       <noscript
         dangerouslySetInnerHTML={{
           __html:
-            '<p class="body-md py-4" style="color:var(--muted)">检索要在浏览器里跑，关掉 JavaScript 就没有结果。下面的栏目都是静态页，照常能进。</p>',
+            '<p class="mt-6 text-[14px] text-ds-ink-3">检索要在浏览器里跑，关掉 JavaScript 就没有结果。下面的栏目都是静态页，照常能进。</p>',
         }}
       />
 
@@ -317,50 +364,47 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
       </p>
 
       {!query && !loading && (
-        <nav className="pt-14" aria-label="检索之外的入口">
-          <div className="flex items-baseline justify-between gap-4 pb-4">
-            <span className="eyebrow">还没想好搜什么</span>
-            <span className="meta">全站正文与栏目页都可检索</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {starts.map((start) => (
-              <Link key={start.href} href={start.href} className="capsule transition-colors">
-                {start.name}
-                <span className="meta tabular-nums">
-                  {start.count} {start.unit}
-                </span>
-              </Link>
+        <nav className="mt-12" aria-label="检索之外的入口">
+          <p className="font-mono text-[12.5px] text-ds-ink-3">还没想好搜什么</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {SUGGESTIONS.map((word) => (
+              <button key={word} type="button" data-js-only onClick={() => setQuery(word)} className={chip(false)}>
+                {word}
+              </button>
             ))}
           </div>
+
+          <ul className="mt-10 border-t border-ds-line">
+            {starts.map((start) => (
+              <li key={start.href} className="border-b border-ds-line">
+                <Link
+                  href={start.href}
+                  className="flex min-h-11 items-baseline justify-between gap-4 py-3 text-[15px] text-ds-ink-2 transition-colors duration-200 hover:text-ds-ink"
+                >
+                  <span>{start.name}</span>
+                  <span className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+                    {start.count} {start.unit}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
           {recent.length > 0 && (
             <div className="mt-12">
-              <div
-                className="flex items-baseline justify-between gap-4 pb-4"
-                style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--space-12)' }}
-              >
-                <span className="eyebrow">最近发布</span>
-                <Link href="/posts" className="meta tint-body transition-colors hover:text-[var(--accent-text)]">
-                  全部文章 →
-                </Link>
-              </div>
-              <ul>
+              <p className="font-mono text-[12.5px] text-ds-ink-3">最近发布</p>
+              <ul className="mt-3 border-t border-ds-line">
                 {recent.map((r) => (
-                  <li
-                    key={r.href}
-                    className="flex items-baseline gap-6 py-4"
-                    style={{ borderTop: '1px solid var(--line)' }}
-                  >
-                    <span className="meta tabular-nums shrink-0">{r.date}</span>
-                    <Link
-                      href={r.href}
-                      className="min-w-0 line-clamp-2 text-[17px] leading-snug tint-body transition-colors hover:text-[var(--accent-text)]"
-                      style={{ fontFamily: 'var(--font-serif)' }}
-                    >
-                      {r.title}
+                  <li key={r.href} className="border-b border-ds-line">
+                    <Link href={r.href} className="group flex items-baseline gap-4 py-3">
+                      <span className="flex-none font-mono text-[12.5px] text-ds-ink-3 tabular-nums">{r.date}</span>
+                      <span className="min-w-0 flex-1 text-[15px] text-ds-ink transition-colors duration-200 group-hover:text-ds-accent-text">
+                        {r.title}
+                      </span>
+                      <span className="hidden flex-none font-mono text-[12.5px] text-ds-ink-3 tabular-nums sm:inline">
+                        {r.minutes} 分钟
+                      </span>
                     </Link>
-                    <span className="meta ml-auto shrink-0 hidden sm:inline" style={{ color: 'var(--faint)' }}>
-                      {r.minutes} 分钟
-                    </span>
                   </li>
                 ))}
               </ul>
@@ -370,45 +414,51 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
       )}
 
       {loading && results.length === 0 && (
-        <div className="pt-2">
+        <div className="mt-8 border-t border-ds-line">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="py-5 rule">
-              <span className="skeleton-line" style={{ width: `${68 - i * 12}%`, height: 16 }} />
+            <div key={i} className="border-b border-ds-line py-5">
+              <div className="h-4 w-3/5 bg-ds-surface-2" />
+              <div className="mt-2 h-3 w-4/5 bg-ds-surface-2" />
             </div>
           ))}
-          <div className="rule" />
         </div>
       )}
 
       {/* 索引没到位时不要静默：静默看起来像「搜不到」，其实是「没在搜」。 */}
       {!loading && query && !ready && (
         <EmptyBlock>
-          <p className="body-lg">索引还没就绪。</p>
-          <p className="body-sm mt-2">稍等片刻再搜一次。</p>
+          <p className="text-[17px] text-ds-ink">索引还没就绪。</p>
+          <p className="mt-2 text-[14px] text-ds-ink-2">稍等片刻再搜一次。</p>
         </EmptyBlock>
       )}
 
       {!loading && searched && results.length === 0 && (
         <EmptyBlock>
-          <p className="body-lg">没有匹配「<span style={{ color: 'var(--ink)' }}>{query}</span>」的内容。</p>
-          <p className="body-sm mt-2">
-            换个关键词试试，或者从
-            <Link href="/categories" className="pressable link-underline mx-1">
-              分类
-            </Link>
-            里找。
-          </p>
+          <p className="text-[17px] text-ds-ink">没有匹配「{query}」的内容。</p>
+          <p className="mt-2 text-[14px] text-ds-ink-2">换个关键词，或者直接从课程进去翻：</p>
+          <ul className="mt-4 border-t border-ds-line">
+            {courses.map((course) => (
+              <li key={course.id} className="border-b border-ds-line">
+                <Link
+                  href={course.path}
+                  className="flex min-h-11 items-center text-[15px] text-ds-accent-text underline underline-offset-[3px]"
+                >
+                  {course.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </EmptyBlock>
       )}
 
       {!loading && shown.length > 0 && (
-        <div className="pt-9">
-          <div className="flex flex-wrap items-baseline justify-between gap-4 mb-5">
-            <div className="eyebrow">结果</div>
-            <span className="meta">{shown.length} 条</span>
+        <div className="mt-10">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="font-mono text-[12.5px] text-ds-ink-3">结果</p>
+            <span className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums">{shown.length} 条</span>
           </div>
 
-          <div className="apple-filters mb-7" role="group" aria-label="按类型筛选结果">
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="按类型筛选结果">
             {FILTERS.map((item) => {
               const count = item === '全部' ? results.length : results.filter((r) => r.kind === item).length
               return (
@@ -416,68 +466,99 @@ export function SearchPage({ starts, recent }: { starts: Start[]; recent: Recent
                   key={item}
                   type="button"
                   data-js-only
-                  className="apple-filter"
                   aria-pressed={filter === item}
                   // 零命中的档位直接禁用：点进去只会得到空列表，读起来像坏了。
                   disabled={count === 0}
-                  onClick={() => { setFilter(item); setVisible(RESULT_PAGE) }}
+                  onClick={() => {
+                    setFilter(item)
+                    setVisible(RESULT_PAGE)
+                  }}
+                  className={chip(filter === item)}
                 >
                   {item}
-                  {item !== '全部' && <span className="meta ml-1.5">{count}</span>}
+                  {item !== '全部' && <span className="ml-1.5 font-mono text-[12.5px] text-ds-ink-3">{count}</span>}
                 </button>
               )
             })}
           </div>
 
-          <div>
+          {coursesInResults.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="按课程筛选结果">
+              <button
+                type="button"
+                data-js-only
+                aria-pressed={courseFilter === '全部'}
+                onClick={() => {
+                  setCourseFilter('全部')
+                  setVisible(RESULT_PAGE)
+                }}
+                className={chip(courseFilter === '全部')}
+              >
+                全部课程
+              </button>
+              {coursesInResults.map((course) => (
+                <button
+                  key={course.id}
+                  type="button"
+                  data-js-only
+                  aria-pressed={courseFilter === course.id}
+                  onClick={() => {
+                    setCourseFilter(course.id)
+                    setVisible(RESULT_PAGE)
+                  }}
+                  className={chip(courseFilter === course.id)}
+                >
+                  {course.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-6 border-t border-ds-line">
             {displayed.map((result) => (
               <Link
                 key={result.url}
                 href={routePath(result.url)}
-                className="pressable group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 sm:gap-6 py-5 rule"
+                className="group flex items-start gap-4 border-b border-ds-line py-5"
               >
-                <span className="min-w-0 break-words">
-                  <span
-                    className="block font-serif font-bold row-title transition-colors group-hover:text-[var(--accent-text)] tint-ink"
-                    style={{ fontSize: 'var(--text-prose)', lineHeight: 1.4, letterSpacing: '-0.01em' }}
-                  >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-medium text-ds-ink transition-colors duration-200 group-hover:text-ds-accent-text">
                     <Highlight text={result.title} term={query} />
                   </span>
                   {result.excerpt && (
-                    // 不能加 block：产物 CSS 里 .block 排在 .line-clamp-2 之后，
-                    // display:block 会盖掉 -webkit-box，两行截断直接失效。
-                    <span className="body-sm mt-1 line-clamp-2" style={{ color: 'var(--muted)' }}>
+                    <span className="mt-1 line-clamp-2 text-[14px] leading-[1.6] text-ds-ink-2">
                       <Excerpt text={result.excerpt} />
                     </span>
                   )}
                 </span>
-                <span className="caption flex-shrink-0">{result.kind}</span>
+                <span className="flex-none font-mono text-[12.5px] text-ds-ink-3">{result.kind}</span>
               </Link>
             ))}
           </div>
 
           {shown.length > displayed.length && (
-            <div className="pt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-4">
               <button
                 type="button"
                 data-js-only
-                className="apple-copy-btn"
                 onClick={() => setVisible((v) => v + RESULT_PAGE)}
+                className={chip(false)}
               >
                 再显示 {Math.min(RESULT_PAGE, shown.length - displayed.length)} 条
               </button>
-              <span className="meta">已显示 {displayed.length} / {shown.length}</span>
+              <span className="font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+                已显示 {displayed.length} / {shown.length}
+              </span>
             </div>
           )}
-          <div className="rule" />
         </div>
       )}
 
       {/* 有结果、但当前筛选档下一条都没有 —— 别误报成「整站搜不到」。 */}
       {!loading && searched && results.length > 0 && shown.length === 0 && (
         <EmptyBlock>
-          <p className="body-lg">「{filter}」这一档没有匹配。</p>
-          <p className="body-sm mt-2">切回「全部」可以看到另外 {results.length} 条结果。</p>
+          <p className="text-[17px] text-ds-ink">这一档没有匹配。</p>
+          <p className="mt-2 text-[14px] text-ds-ink-2">切回「全部」可以看到另外 {results.length} 条结果。</p>
         </EmptyBlock>
       )}
     </div>

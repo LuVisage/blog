@@ -2,10 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SITE } from '@/lib/constants'
 import { getAllPosts, getPaginatedPosts } from '@/lib/posts'
-import { PostList } from '@/components/post-list'
-import { PageMasthead } from '@/components/page-masthead'
-import { IndexRail } from '@/components/index-rail'
-import { Pagination } from '@/components/pagination'
+import { PostList } from '@/components/post/post-list'
+import { PostSidebar } from '@/components/post/post-sidebar'
+import { Pagination } from '@/components/post/pagination'
 
 type PageParams = Promise<{ page: string }>
 
@@ -33,25 +32,25 @@ export default async function PostsPagedPage({ params }: { params: PageParams })
   if (current > totalPages || posts.length === 0) notFound()
 
   return (
-    <div>
-      <PageMasthead
-        breadcrumb={[
-          { label: '首页', href: '/' },
-          { label: '文章', href: '/posts' },
-          { label: `第 ${current} 页` },
-        ]}
-        eyebrow="文章 — Writing"
-        title={`全部文章 · 第 ${current} 页`}
-        lead="按发布时间倒序排列，翻页继续往下读。"
-        counter={`${all.length} 篇 · 第 ${current} / ${totalPages} 页`}
-      />
+    <div className="font-sans">
+      <header className="pt-4 sm:pt-8">
+        <h1 className="text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">
+          文章 · 第 {current} 页
+        </h1>
+        <p className="mt-3 max-w-measure text-[17px] leading-[1.8] text-ds-ink-2">
+          按发布时间倒序排列，翻页继续往下读。
+        </p>
+        <p className="mt-4 font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+          {all.length} 篇 · 第 {current} / {totalPages} 页
+        </p>
+      </header>
 
-      <div className="grid grid-cols-1 index-grid gap-12 lg:gap-16 items-start">
+      <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,1fr)_240px]">
         <div className="min-w-0">
           <PostList posts={posts} />
           <Pagination current={current} total={totalPages} />
         </div>
-        <IndexRail />
+        <PostSidebar />
       </div>
     </div>
   )

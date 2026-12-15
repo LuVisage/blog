@@ -53,7 +53,7 @@ export function BookmarkButton({ slug }: { slug: string }) {
       <span
         data-js-only
         aria-hidden="true"
-        className="inline-block h-[30px] w-[76px]"
+        className="inline-block h-11 w-[84px]"
       />
     )
   }
@@ -61,8 +61,7 @@ export function BookmarkButton({ slug }: { slug: string }) {
   if (!available) {
     return (
       <span
-        className="chip px-3 py-1.5 text-xs"
-        style={{ color: 'var(--muted)' }}
+        className="inline-flex min-h-11 items-center rounded-ds-1 border border-ds-line px-3 text-[14px] text-ds-ink-3"
         title="浏览器禁用了本地存储，收藏夹暂时不可用"
       >
         收藏不可用
@@ -78,17 +77,16 @@ export function BookmarkButton({ slug }: { slug: string }) {
         onClick={toggle}
         aria-pressed={saved}
         aria-label={saved ? '从收藏夹移除这篇文章' : '收藏这篇文章'}
-        className="chip pressable inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium cursor-pointer"
-        style={
+        className={`inline-flex min-h-11 items-center gap-2 rounded-ds-1 border px-3 text-[14px] transition-colors duration-200 ${
           saved
-            ? { color: 'var(--accent-text)', borderColor: 'var(--accent-line)', background: 'var(--accent-soft)' }
-            : undefined
-        }
+            ? 'border-ds-accent text-ds-accent-text'
+            : 'border-ds-line text-ds-ink-2 hover:border-ds-line-strong'
+        }`}
       >
         {saved ? (
-          <IconBookmarkFilled size={14} strokeWidth={1.75} aria-hidden="true" />
+          <IconBookmarkFilled size={16} strokeWidth={1.75} aria-hidden="true" />
         ) : (
-          <IconBookmark size={14} strokeWidth={1.75} aria-hidden="true" />
+          <IconBookmark size={16} strokeWidth={1.75} aria-hidden="true" />
         )}
         {saved ? '已收藏' : '收藏'}
       </button>

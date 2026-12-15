@@ -54,7 +54,11 @@ export const SITE = {
   },
   avatar: '/avatar.jpg',
   locale: 'zh-CN',
-  /** 列表页每页篇数。分页路由 /posts/page/[n] 按它切分，内容变多后调回 10 即可。 */
+  /**
+   * 列表页每页篇数。分页路由 /posts/page/[n] 按它切分。
+   * 想调到 10 得先有 11 篇以上：静态导出下 generateStaticParams 返回空数组，
+   * Next 会判这个动态路由「缺少 generateStaticParams」并让构建失败。
+   */
   postsPerPage: 4,
 } as const
 

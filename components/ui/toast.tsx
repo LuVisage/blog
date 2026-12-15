@@ -50,7 +50,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       setTimeout(() => {
         setToasts((list) => list.filter((t) => t.id !== id))
         timers.current.delete(id)
-      }, EXIT_MS)
+      }, EXIT_MS),
     )
   }, [])
 
@@ -63,7 +63,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       setToasts((list) => [...list.slice(-2), { ...input, tone, duration, id }])
       timers.current.set(id, setTimeout(() => dismiss(id), duration))
     },
-    [dismiss]
+    [dismiss],
   )
 
   return (
@@ -78,32 +78,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`surface ${t.leaving ? 'animate-fade-out' : 'animate-fade-up'} pointer-events-none flex items-start gap-3 px-4 py-3.5`}
-            style={{ borderRadius: 'var(--radius-xs)', borderTop: '1px solid var(--line)' }}
+            className={`pointer-events-none flex items-start gap-3 rounded-ds-2 border border-ds-line bg-ds-surface px-4 py-3.5 shadow-ds-pop ${
+              t.leaving ? 'animate-fade-out' : 'animate-fade-up'
+            }`}
           >
             <span className="mt-0.5 flex-shrink-0">
               {t.tone === 'secret' ? (
-                <IconSparkles size={16} strokeWidth={1.75} style={{ color: 'var(--accent-text)' }} />
+                <IconSparkles size={16} strokeWidth={1.75} className="text-ds-accent-text" />
               ) : (
-                <IconFlag size={16} strokeWidth={1.75} style={{ color: 'var(--muted)' }} />
+                <IconFlag size={16} strokeWidth={1.75} className="text-ds-ink-3" />
               )}
             </span>
             <div className="min-w-0 flex-1">
-              <div className="eyebrow">{t.label}</div>
-              <p
-                className="font-serif font-bold mt-1"
-                style={{ fontSize: 'var(--text-reading-sm)', lineHeight: 1.4, color: 'var(--ink)' }}
-              >
-                {t.title}
-              </p>
-              {t.description && (
-                <p className="body-sm mt-1" style={{ fontSize: 'var(--text-code)' }}>{t.description}</p>
-              )}
+              <div className="font-mono text-[12.5px] text-ds-ink-3">{t.label}</div>
+              <p className="mt-1 text-[17px] leading-[1.4] font-semibold text-ds-ink">{t.title}</p>
+              {t.description && <p className="mt-1 text-[14px] leading-[1.6] text-ds-ink-2">{t.description}</p>}
             </div>
             <button
               onClick={() => dismiss(t.id)}
               aria-label="关闭提示"
-              className="pressable pointer-events-auto flex-shrink-0 -mr-1.5 -mt-1.5 p-1.5 cursor-pointer transition-colors hover:text-[var(--ink)] tint-faint"
+              className="pressable pointer-events-auto flex-shrink-0 -mr-1.5 -mt-1.5 p-1.5 cursor-pointer text-ds-ink-3 transition-colors duration-200 hover:text-ds-ink"
             >
               <IconX size={13} strokeWidth={2} />
             </button>

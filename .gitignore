@@ -55,3 +55,5 @@ batchB-verify.log
 
 # scripts/verify 的截图产物（batchF-shots.mjs 默认写在本目录，可用 SHOTS_OUT 改）
 scripts/verify/*.png
+# 基线截图要进版本控制（批次 121 从仓库外收进来），别被上面的规则波及
+!scripts/verify/baseline/

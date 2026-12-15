@@ -13,13 +13,12 @@ function getGiscusTheme(theme?: string) {
 type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
 function Skeleton() {
-  // 用站内骨架屏（.skeleton-line / skeleton-sweep），不用 Tailwind 的 animate-pulse：
-  // 后者是 2s cubic-bezier(0.4,0,0.6,1) 的默认档，两个值都不在站内语汇里。
+  // 静态占位块：评论区懒加载期间只占位，不做扫光动画。
   return (
     <div className="space-y-4">
-      <div className="skeleton-line h-24" />
-      <div className="skeleton-line h-16" />
-      <div className="skeleton-line h-16" />
+      <div className="h-24 bg-ds-surface-2" />
+      <div className="h-16 bg-ds-surface-2" />
+      <div className="h-16 bg-ds-surface-2" />
     </div>
   )
 }
@@ -107,7 +106,7 @@ export function GiscusComments() {
   if (!mounted) {
     return (
       <>
-        <h2 className="section-title mb-6">评论</h2>
+        <h2 className="mb-6 text-[19px] font-semibold text-ds-ink">评论</h2>
         <Skeleton />
       </>
     )
@@ -115,45 +114,42 @@ export function GiscusComments() {
 
   return (
     <div ref={containerRef}>
-      <h2 className="section-title mb-6">评论</h2>
+      <h2 className="mb-6 text-[19px] font-semibold text-ds-ink">评论</h2>
 
       {status === 'loading' && <Skeleton />}
 
       {status === 'idle' && (
-        <div className="text-center py-10" style={{ border: '1px dashed var(--line)' }}>
-          <span className="inline-flex items-center justify-center gap-2 text-sm" style={{ color: 'var(--muted)' }}>
-            <IconMessage size={15} strokeWidth={1.7} />
+        <div className="border border-dashed border-ds-line py-10 text-center">
+          <span className="inline-flex items-center justify-center gap-2 text-[14px] text-ds-ink-3">
+            <IconMessage size={15} strokeWidth={1.5} />
             滚动到此处加载评论区
           </span>
         </div>
       )}
 
       {status === 'error' && (
-        <div
-          className="text-center py-8 px-6"
-          style={{ border: '1px dashed var(--gold)', background: 'var(--surface)' }}
-        >
-          <p className="inline-flex items-center justify-center gap-2 font-medium mb-3" style={{ color: 'var(--accent-text)' }}>
-            <IconAlertTriangle size={16} strokeWidth={1.7} />
+        <div className="border border-dashed border-ds-line bg-ds-surface px-6 py-8 text-center">
+          <p className="mb-3 inline-flex items-center justify-center gap-2 font-medium text-ds-accent-text">
+            <IconAlertTriangle size={16} strokeWidth={1.5} />
             评论区加载失败
           </p>
-          <ul className="text-left text-sm space-y-1.5 max-w-md mx-auto" style={{ color: 'var(--body)' }}>
+          <ul className="mx-auto max-w-md space-y-1.5 text-left text-[14px] text-ds-ink-2">
             <li className="flex items-start gap-2">
-              <span style={{ color: 'var(--accent-text)' }} className="mt-0.5 font-mono">1.</span>
+              <span className="mt-0.5 font-mono text-ds-ink-3">1.</span>
               <span>仓库已启用 <b>Discussions</b>（Settings → Features → 勾选 Discussions）</span>
             </li>
             <li className="flex items-start gap-2">
-              <span style={{ color: 'var(--accent-text)' }} className="mt-0.5 font-mono">2.</span>
+              <span className="mt-0.5 font-mono text-ds-ink-3">2.</span>
               <span>
                 已安装{' '}
-                <a href="https://github.com/apps/giscus" target="_blank" rel="noopener noreferrer" className="underline tint-body hover:text-[var(--accent-text)]">
+                <a href="https://github.com/apps/giscus" target="_blank" rel="noopener noreferrer" className="text-ds-accent-text underline underline-offset-[3px]">
                   giscus App
                 </a>{' '}
-                并授权 <code className="text-xs px-1 font-mono" style={{ background: 'var(--surface-2)' }}>LuVisage/blog</code>
+                并授权 <code className="bg-ds-surface-2 px-1 font-mono text-[12.5px]">LuVisage/blog</code>
               </span>
             </li>
             <li className="flex items-start gap-2">
-              <span style={{ color: 'var(--accent-text)' }} className="mt-0.5 font-mono">3.</span>
+              <span className="mt-0.5 font-mono text-ds-ink-3">3.</span>
               <span>仓库为 <b>Public</b>（私有仓库不支持 Giscus）</span>
             </li>
           </ul>
@@ -163,7 +159,7 @@ export function GiscusComments() {
               const container = document.getElementById('giscus-container')
               if (container) container.innerHTML = ''
             }}
-            className="mt-4 text-xs underline transition-colors hover:text-[var(--accent-text)] tint-body"
+            className="mt-4 text-[13px] text-ds-ink-2 underline transition-colors duration-200 hover:text-ds-accent-text"
           >
             点击重试
           </button>

@@ -1,23 +1,20 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { SITE, siteUrl } from '@/lib/constants'
-import { getAllPosts, getPostBySlug, getAdjacentPosts, getPostsBySeries } from '@/lib/posts'
-import { MDXContent } from '@/components/mdx-content'
-import { GiscusComments } from '@/components/giscus-comments'
-import { TableOfContents } from '@/components/toc'
-import { ChapterBar } from '@/components/chapter-bar'
-import { SocialShare } from '@/components/social-share'
-import { BookmarkButton } from '@/components/bookmark-button'
-import { AvatarImage } from '@/components/avatar-image'
-import { PostLicense, LICENSE_URL } from '@/components/post-license'
-import { RelatedPosts } from '@/components/related-posts'
-import { SubscribeCard } from '@/components/subscribe-card'
-import { ReadingProgress } from '@/components/ui/reading-progress'
-import { CodeBlockEnhancer } from '@/components/code-block-enhancer'
-import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import Link from 'next/link'
 import { format, parseISO } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+import { SITE, siteUrl } from '@/lib/constants'
+import { getAllPosts, getPostBySlug, getPostsBySeries } from '@/lib/posts'
+import { MDXContent } from '@/components/mdx-content'
+import { CodeBlockEnhancer } from '@/components/code-block-enhancer'
+import { ReadingProgress } from '@/components/ui/reading-progress'
+import { GiscusComments } from '@/components/giscus-comments'
+import { SocialShare } from '@/components/social-share'
+import { BookmarkButton } from '@/components/bookmark-button'
+import { Breadcrumb } from '@/components/shell/breadcrumb'
+import { MobileToc, TocRail } from '@/components/learn/toc-rail'
+import { PostLicense, LICENSE_URL } from '@/components/post/post-license'
+import { RelatedPosts } from '@/components/post/related-posts'
+import { TagChip } from '@/components/post/tag-chip'
 
 type PageParams = Promise<{ slug: string }>
 
@@ -48,21 +45,11 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
   }
 }
 
-// 标题里的「…」引语染信号红，是 A 方向巨字标题的签名细节。
-function renderTitle(title: string) {
-  return title.split(/(「[^」]*」)/g).map((part, i) =>
-    part.startsWith('「') && part.endsWith('」')
-      ? <span key={i} className="q">{part}</span>
-      : <span key={i}>{part}</span>
-  )
-}
-
 export default async function PostPage({ params }: { params: PageParams }) {
   const { slug } = await params
   const post = getPostBySlug(slug)
   if (!post) notFound()
 
-  const { prev, next } = getAdjacentPosts(slug)
   const seriesPosts = post.series ? getPostsBySeries(post.series) : []
   const seriesIndex = seriesPosts.findIndex((p) => p.slug === slug)
   const seriesPrev = seriesIndex > 0 ? seriesPosts[seriesIndex - 1] : null
@@ -86,151 +73,103 @@ export default async function PostPage({ params }: { params: PageParams }) {
     license: LICENSE_URL,
   }
 
+  const crumbTail = post.series
+    ? { label: post.series, href: `/series/${post.series}` }
+    : post.category
+      ? { label: post.category, href: `/categories/${post.category}` }
+      : null
+
   return (
-    <>
+    <div className="font-sans">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <ReadingProgress />
-      {/* 窄屏常驻阅读定位条（<xl）：≥xl 由左目录承担定位 */}
-      <ChapterBar />
 
-      <article>
-        {/* 刊头元信息 → 巨字标题 → 署名 → 标签 / 动作 */}
-        <div className="pmeta">
-          <p className="pmeta-row">
-            {post.category && (
-              <Link href={`/categories/${post.category}`} className="cat no-underline">{post.category}</Link>
-            )}
-            <span>{format(date, 'yyyy.MM.dd', { locale: zhCN })}</span>
-            <span>{post.readingTime} 分钟阅读</span>
-            <span>约 {wordCount} 字</span>
-            {post.series && (
-              <Link href={`/series/${post.series}`} className="pser no-underline">
-                系列 · {post.series}{post.seriesOrder ? ` · 第 ${post.seriesOrder} 篇` : ''}
-              </Link>
-            )}
-            {post.updated && (
-              <span>更新于 {format(parseISO(post.updated), 'yyyy.MM.dd', { locale: zhCN })}</span>
-            )}
-          </p>
+      <div className="grid gap-12 xl:grid-cols-[minmax(0,680px)_200px]">
+        <article className="min-w-0">
+          {/* 末项不放文章标题：h1 就在下一行，重复一遍只会让窄屏面包屑折行。 */}
+          <Breadcrumb
+            items={[{ label: '首页', href: '/' }, { label: '文章', href: '/posts' }, ...(crumbTail ? [crumbTail] : [])]}
+          />
 
-          <h1 className="ptitle">{renderTitle(post.title)}</h1>
-
-          {/* byline：署名在标题下就出现，不等读完才见作者卡（D1 首屏见人） */}
-          <div className="mt-5 flex items-center gap-2.5">
-            <span
-              className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0"
-              style={{ border: '1px solid var(--line)' }}
-            >
-              <AvatarImage src={SITE.avatar} alt={SITE.author.name} />
-            </span>
-            <span className="body-sm" style={{ color: 'var(--ink)' }}>{SITE.author.name}</span>
-          </div>
+          <h1 className="mt-4 text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">
+            {post.title}
+          </h1>
 
           {post.description && (
-            <p className="body-md mt-6 max-w-2xl" style={{ color: 'var(--muted)' }}>{post.description}</p>
+            <p className="mt-3 max-w-measure text-[17px] leading-[1.8] text-ds-ink-2">{post.description}</p>
           )}
 
-          <div className="ptags" aria-label="标签">
-            {post.tags.map((tag) => (
-              <Link key={tag} href={`/tags/${tag}`} className="no-underline">{tag}</Link>
-            ))}
-          </div>
+          <p className="mt-4 font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+            {format(date, 'yyyy.MM.dd')}
+            {post.category ? ` · ${post.category}` : ''} · {post.readingTime} 分钟 · 约 {wordCount} 字
+            {post.updated ? ` · 更新于 ${format(parseISO(post.updated), 'yyyy.MM.dd')}` : ''}
+          </p>
 
-          <div className="flex flex-wrap items-center gap-3 mt-6">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             <BookmarkButton slug={post.slug} />
             <SocialShare url={postUrl} />
           </div>
 
-          <div className="phead-rule" aria-hidden="true" />
-        </div>
+          <MobileToc />
 
-        {/* 左目录（≥xl sticky）+ 正文 */}
-        <div className="pwrap">
-          <aside className="toc" aria-label="文章目录">
-            <TableOfContents />
-          </aside>
+          <div className="prose ds-prose mt-10">
+            <CodeBlockEnhancer>
+              <MDXContent source={post.content} />
+            </CodeBlockEnhancer>
+          </div>
 
-          <div className="min-w-0">
-            {/* 行长由 .prose 的 --measure 决定；轻版滚动入场只作用于图/代码/引语/表格/章节标题，
-                段落文字始终完整可读（Ctrl+F、打印、无 JS 都不受影响）。 */}
-            <div className="prose mx-0 mb-6">
-              <CodeBlockEnhancer><MDXContent source={post.content} /></CodeBlockEnhancer>
+          {post.tags.length > 0 && (
+            <div className="mt-12 flex flex-wrap gap-2" aria-label="标签">
+              {post.tags.map((tag) => (
+                <TagChip key={tag} href={`/tags/${tag}`} label={tag} />
+              ))}
             </div>
+          )}
 
-            <PostLicense editHref={`${SITE.repo}/edit/main/content/posts/${slug}.mdx`} />
-
-            <div className="pend">
-              {/* 系列位置：两格边框导航 */}
-              {seriesPosts.length > 1 && (
-                <nav className="seriesnav" aria-label="系列位置">
-                  <div className="sn-cell">
-                    <p className="sn-k">← 系列上一篇 · {post.series}</p>
-                    <p className="sn-t">
-                      {seriesPrev
-                        ? <Link href={`/posts/${seriesPrev.slug}`} className="no-underline">{seriesPrev.title}</Link>
-                        : <span className="muted">已是系列第一篇</span>}
-                    </p>
-                  </div>
-                  <div className="sn-cell">
-                    <p className="sn-k">系列下一篇 →</p>
-                    <p className="sn-t">
-                      {seriesNext
-                        ? <Link href={`/posts/${seriesNext.slug}`} className="no-underline">{seriesNext.title}</Link>
-                        : <span className="muted">已是系列最新一篇（第 {seriesIndex + 1} 篇 / 共 {seriesPosts.length} 篇）</span>}
-                    </p>
-                  </div>
-                </nav>
-              )}
-
-              {/* 读完一篇是订阅意愿最高的时刻；移动端侧栏堆到首页四屏下，
-                  文尾这条是移动端唯一顺路的订阅入口（ZM D3）。 */}
-              <section className="psub" aria-label="订阅更新">
-                <p className="psub-h">订阅这份笔记</p>
-                <p className="psub-p">{SITE.description}</p>
-                <SubscribeCard bare />
-              </section>
-            </div>
-
-            {/* 全站上一篇 / 下一篇 —— 账本行，不是卡片。
-                与正文同轴：≥1280px 时正文左边缘在 344px（280 目录 + 64 间距），
-                文末三块必须跟它对齐，否则标题在 x=0、正文在 x=344、文末又跳回 x=0。 */}
-            <nav className="post-nav grid grid-cols-1 sm:grid-cols-2 mb-12" style={{ marginTop: 'var(--space-64)' }}>
-              {prev ? (
+          {seriesPosts.length > 1 && (
+            <nav aria-label="系列位置" className="mt-12 grid gap-4 sm:grid-cols-2">
+              {seriesPrev ? (
                 <Link
-                  href={`/posts/${prev.slug}`}
-                  className="post-nav__item group flex flex-col gap-2 py-5 sm:pr-8 sm:border-r border-t border-t-[color:var(--line)] border-b border-b-[color:var(--line)] sm:border-r-[color:var(--line)]"
+                  href={`/posts/${seriesPrev.slug}`}
+                  className="block rounded-ds-2 border border-ds-line p-4 transition-colors duration-200 hover:border-ds-line-strong"
                 >
-                  <span className="caption flex items-center gap-1.5">
-                    <IconChevronLeft size={13} strokeWidth={2} /> 上一篇
-                  </span>
-                  <span className="heading-3 row-title transition-colors group-hover:text-[var(--accent-text)]">{prev.title}</span>
-                  <span className="post-nav__date">{format(parseISO(prev.date), 'yyyy.MM.dd', { locale: zhCN })}</span>
+                  <span className="font-mono text-[12.5px] text-ds-ink-3">系列上一篇</span>
+                  <div className="mt-1 line-clamp-2 text-[15px] font-medium text-ds-ink">{seriesPrev.title}</div>
                 </Link>
               ) : (
-                <div />
+                <div className="rounded-ds-2 border border-ds-line p-4 text-[14px] text-ds-ink-3">已是系列第一篇</div>
               )}
-              <Link
-                href={next ? `/posts/${next.slug}` : '/posts'}
-                className="post-nav__item group flex flex-col items-end gap-2 py-5 text-right sm:pl-8 border-t border-t-[color:var(--line)] border-b border-b-[color:var(--line)]"
-              >
-                <span className="caption flex items-center gap-1.5">
-                  {next ? '下一篇' : '返回列表'} <IconChevronRight size={13} strokeWidth={2} />
-                </span>
-                <span className="heading-3 max-w-full row-title transition-colors group-hover:text-[var(--accent-text)]">
-                  {next ? next.title : '查看更多文章'}
-                </span>
-                {next && <span className="post-nav__date">{format(parseISO(next.date), 'yyyy.MM.dd', { locale: zhCN })}</span>}
-              </Link>
+              {seriesNext ? (
+                <Link
+                  href={`/posts/${seriesNext.slug}`}
+                  className="block rounded-ds-2 border border-ds-line p-4 transition-colors duration-200 hover:border-ds-line-strong sm:text-right"
+                >
+                  <span className="font-mono text-[12.5px] text-ds-ink-3">系列下一篇</span>
+                  <div className="mt-1 line-clamp-2 text-[15px] font-medium text-ds-ink">{seriesNext.title}</div>
+                </Link>
+              ) : (
+                <div className="rounded-ds-2 border border-ds-line p-4 text-[14px] text-ds-ink-3 sm:text-right">
+                  已是系列最新一篇（第 {seriesIndex + 1} 篇 / 共 {seriesPosts.length} 篇）
+                </div>
+              )}
             </nav>
+          )}
 
-            <RelatedPosts currentSlug={slug} />
+          <RelatedPosts currentSlug={slug} />
 
-            <section className="mt-10 surface p-5 sm:p-7">
-              <GiscusComments />
-            </section>
+          <PostLicense editHref={`${SITE.repo}/edit/main/content/posts/${slug}.mdx`} />
+
+          <section className="mt-12 border-t border-ds-line pt-8">
+            <GiscusComments />
+          </section>
+        </article>
+
+        <aside className="hidden xl:block">
+          <div className="sticky top-24">
+            <TocRail />
           </div>
-        </div>
-      </article>
-    </>
+        </aside>
+      </div>
+    </div>
   )
 }

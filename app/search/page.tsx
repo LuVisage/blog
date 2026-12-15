@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
-import { SITE } from '@/lib/constants'
+import { SITE, siteUrl } from '@/lib/constants'
 import { getAllCategories, getAllPosts, getAllTags } from '@/lib/posts'
-import { COURSE_IDS, getCurriculumStats } from '@/lib/curriculum'
-import { SearchPage, type Start } from '@/components/search-page'
+import { COURSES, COURSE_IDS, getCurriculumStats } from '@/lib/curriculum'
+import { COURSE_NAMES } from '@/lib/courses'
+import { SearchPage } from '@/components/search-page'
 
 export const metadata: Metadata = {
   title: '搜索',
   description: `搜索 ${SITE.title} 上的文章`,
+  alternates: { canonical: siteUrl('search') },
 }
 
 /**
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
  */
 export default function Search() {
   const lessons = COURSE_IDS.reduce((sum, id) => sum + getCurriculumStats(id).lessons, 0)
-  const starts: Start[] = [
+  const starts = [
     { href: '/posts', name: '文章', count: getAllPosts().length, unit: '篇' },
     { href: '/learn', name: '教程', count: lessons, unit: '课' },
     { href: '/categories', name: '分类', count: getAllCategories().length, unit: '个' },
@@ -25,6 +27,7 @@ export default function Search() {
   return (
     <SearchPage
       starts={starts}
+      courses={COURSE_IDS.map((id) => ({ id, name: COURSE_NAMES[id], path: COURSES[id].path }))}
       recent={getAllPosts()
         .slice(0, 3)
         .map((p) => ({

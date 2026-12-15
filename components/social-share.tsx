@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { IconCopy } from '@tabler/icons-react'
+import { IconCheck, IconCopy } from '@tabler/icons-react'
 import { useToast } from '@/components/ui/toast'
 
 // 只留「复制本文链接」一枚安静按钮；复制失败要说出来，不谎报成功；无 JS 时 data-js-only 整块摘除。
@@ -70,11 +70,13 @@ export function SocialShare({ url }: { url: string }) {
       <button
         onClick={handleCopy}
         data-js-only
-        className={`share-tool${copied ? ' is-copied' : ''}`}
+        className={`inline-flex min-h-11 items-center gap-2 rounded-ds-1 border px-3 text-[14px] transition-colors duration-200 ${
+          copied ? 'border-ds-accent text-ds-accent-text' : 'border-ds-line text-ds-ink-2 hover:border-ds-line-strong'
+        }`}
         aria-label={aria}
         title={aria}
       >
-        {copied ? <span className="check" aria-hidden="true" /> : <IconCopy size={14} strokeWidth={1.5} />}
+        {copied ? <IconCheck size={16} strokeWidth={2} aria-hidden="true" /> : <IconCopy size={16} strokeWidth={1.5} />}
         <span>{label}</span>
       </button>
       <p className="sr-only" role="status" aria-live="polite">

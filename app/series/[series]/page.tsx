@@ -1,15 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { SITE } from '@/lib/constants'
+import { SITE, siteUrl } from '@/lib/constants'
 import { getAllSeries, getPostsBySeries } from '@/lib/posts'
 import { decodeRouteParam } from '@/lib/route-param'
-import { PostList } from '@/components/post-list'
-import { PageMasthead } from '@/components/page-masthead'
-import { IconArrowLeft } from '@tabler/icons-react'
-import { format, parseISO } from 'date-fns'
-import { zhCN } from 'date-fns/locale'
+import { Breadcrumb } from '@/components/shell/breadcrumb'
+import { TagChip } from '@/components/post/tag-chip'
 
 type PageParams = Promise<{ series: string }>
+
+const pad = (n: number) => String(n).padStart(2, '0')
 
 export function generateStaticParams(): Array<{ series: string }> {
   return getAllSeries().map(({ series }) => ({ series }))
@@ -21,6 +20,7 @@ export async function generateMetadata({ params }: { params: PageParams }): Prom
   return {
     title: `系列：${series}`,
     description: `${SITE.title} 上"${series}"系列的所有文章`,
+    alternates: { canonical: siteUrl(`series/${encodeURIComponent(series)}`) },
   }
 }
 
@@ -31,55 +31,56 @@ export default async function SeriesDetailPage({ params }: { params: PageParams 
   const series = decodeRouteParam(raw)
   const posts = getPostsBySeries(series)
   const others = getAllSeries().filter((s) => s.series !== series)
-
-  // 零篇不再 notFound()：PostList 自带空态。注意 last 必须跟着空数组走，
-  // 否则「最近更新」会去读 undefined.date 直接抛错。
-  const totalMinutes = posts.reduce((sum, p) => sum + p.readingTime, 0)
-  const last = posts[posts.length - 1]
+  const totalMinutes = posts.reduce((sum, post) => sum + post.readingTime, 0)
 
   return (
-    <div>
-      <PageMasthead
-        breadcrumb={[
-          { label: '首页', href: '/' },
-          { label: '系列', href: '/series' },
-          { label: series },
-        ]}
-        eyebrow={`系列 / ${series}`}
-        title={series}
-        lead={`${SITE.title} 上「${series}」系列的全部文章，下面的编号即推荐阅读顺序。`}
-        counter={`${posts.length} 篇 · 约 ${totalMinutes} 分钟`}
-      />
+    <div className="font-sans">
+      <Breadcrumb items={[{ label: '首页', href: '/' }, { label: '系列', href: '/series' }, { label: series }]} />
 
-      <div className="flex flex-wrap items-center gap-2 mb-10 pb-5" style={{ borderBottom: '1px solid var(--line)' }}>
-        <Link href="/series" className="btn-ghost text-sm">
-          <IconArrowLeft size={14} strokeWidth={2} />
-          全部系列
-        </Link>
-        {last && (
-          <span className="meta ml-auto">最近更新 {format(parseISO(last.date), 'yyyy.MM.dd', { locale: zhCN })}</span>
-        )}
-      </div>
+      <header className="mt-6">
+        <h1 className="text-[26px] leading-[1.3] font-semibold text-ds-ink sm:text-[32px] sm:leading-[1.25]">{series}</h1>
+        <p className="mt-3 max-w-measure text-[17px] leading-[1.8] text-ds-ink-2">
+          下面的编号即推荐阅读顺序。
+        </p>
+        <p className="mt-4 font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+          {posts.length} 篇 · 约 {totalMinutes} 分钟
+        </p>
+      </header>
 
       {others.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mb-10">
-          <span className="eyebrow self-center mr-1">其他系列</span>
+        <div className="mt-6 flex flex-wrap gap-2">
           {others.slice(0, 6).map(({ series: other }) => (
-            <Link
-              key={other}
-              href={`/series/${encodeURIComponent(other)}`}
-              className="chip px-2.5 py-1 text-xs transition-colors hover:border-[var(--accent-line)] tint-muted"
-            >
-              {other}
-            </Link>
+            <TagChip key={other} href={`/series/${encodeURIComponent(other)}`} label={other} />
           ))}
         </div>
       )}
 
-      <div className="page-list-narrow">
-        {/* 站在系列页上时行内的系列链接会整页链回自己，摘掉。 */}
-        <PostList posts={posts} hideSeries />
-      </div>
+      {posts.length === 0 ? (
+        <p className="mt-10 border-t border-ds-line pt-8 text-[14px] text-ds-ink-2">这个系列下还没有文章。</p>
+      ) : (
+        <ol className="mt-10 border-t border-ds-line">
+          {posts.map((post, index) => (
+            <li key={post.slug} className="border-b border-ds-line">
+              <Link href={`/posts/${post.slug}`} className="group flex items-start gap-4 py-5">
+                <span className="mt-1 w-10 flex-none font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+                  {pad(index + 1)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-medium text-ds-ink transition-colors duration-200 group-hover:text-ds-accent-text">
+                    {post.title}
+                  </span>
+                  {post.description && (
+                    <span className="mt-1 line-clamp-1 text-[14px] leading-[1.6] text-ds-ink-2">{post.description}</span>
+                  )}
+                </span>
+                <span className="mt-1 w-16 flex-none text-right font-mono text-[12.5px] text-ds-ink-3 tabular-nums">
+                  {post.readingTime} 分钟
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   )
 }

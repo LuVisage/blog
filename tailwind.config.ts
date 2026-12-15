@@ -29,10 +29,45 @@ const config: Config = {
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"Helvetica Neue"', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
         serif: ['var(--font-title)'],
-        mono: ['ui-monospace', '"SFMono-Regular"', '"JetBrains Mono"', 'Menlo', 'monospace'],
+        // 第 9 步（§11.97）：原先写死 ui-monospace / SFMono / JetBrains Mono / Menlo / monospace，
+        // 这四款 Windows 一款都没有，兜底 monospace 在 zh-CN 页面下解析成 NSimSun（新宋体），
+        // 而 NSimSun 没有 U+2318（⌘），页头键帽于是再退到 Cambria Math —— 同一个 ⌘K 由两套
+        // 回退字体拼出来，字形不搭且几乎无间距，看着像字符重叠。改为直接吃 globals.css 的
+        // --font-mono 令牌（'Cascadia Code', ui-monospace, 'SFMono-Regular', Consolas, Menlo,
+        // 'Courier New', monospace），与代码块同一套栈；macOS / Linux 的栈序不变。
+        mono: ['var(--font-mono)'],
+      },
+      // 新设计系统（重构方案 v1）的色板：值全在 app/ds.css 的 --ds-* 令牌里，
+      // 这里只做映射，组件里不出现色号（scripts/ui-discipline.mjs R5）。
+      colors: {
+        ds: {
+          canvas: 'var(--ds-canvas)',
+          surface: 'var(--ds-surface)',
+          'surface-2': 'var(--ds-surface-2)',
+          ink: 'var(--ds-ink)',
+          'ink-2': 'var(--ds-ink-2)',
+          'ink-3': 'var(--ds-ink-3)',
+          line: 'var(--ds-line)',
+          'line-strong': 'var(--ds-line-strong)',
+          accent: 'var(--ds-accent)',
+          'accent-text': 'var(--ds-accent-text)',
+          'accent-soft': 'var(--ds-accent-soft)',
+          'on-accent': 'var(--ds-on-accent)',
+          scrim: 'var(--ds-scrim)',
+        },
+      },
+      maxWidth: {
+        measure: 'var(--ds-measure)',
+      },
+      // 浮层投影：值在 app/globals.css 的 --shadow-ds-pop（亮 / 暗各一条），这里只做映射。
+      // 组件里写 shadow-[var(--shadow-ds-pop)] 会被 Tailwind 当成「阴影颜色」
+      // （编译成 --tw-shadow-color，box-shadow 落空），所以必须走具名档。
+      boxShadow: {
+        'ds-pop': 'var(--shadow-ds-pop)',
       },
       // 同心圆角：外框 12 / 内块 8 / 控件 6 / 微件 4，与 globals.css 的
       // --radius-* 同一阶梯；rounded-full 不覆写，头像与圆形揭示仍是正圆。
+      // ds-1/2/3 是新设计系统的三档（4 / 8 / 12），与旧阶梯并存、互不覆盖。
       borderRadius: {
         none: '0',
         sm: '6px',
@@ -42,6 +77,9 @@ const config: Config = {
         xl: '16px',
         '2xl': '20px',
         '3xl': '24px',
+        'ds-1': 'var(--ds-r-1)',
+        'ds-2': 'var(--ds-r-2)',
+        'ds-3': 'var(--ds-r-3)',
       },
       // 与 globals.css 的 --duration-fast/base/slow 同一套档位；不带 duration-* 的
       // transition-* 工具类因此落进 200ms 而不是 Tailwind 的 150ms。

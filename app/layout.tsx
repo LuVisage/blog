@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from 'next'
 import { SITE, SOCIAL_LINKS, THEME_COLORS, basePathUrl, siteUrl } from '@/lib/constants'
 import { ThemeProvider } from '@/components/theme-provider'
-import { Header } from '@/components/header'
-import { Footer } from '@/components/footer'
+import { SkipLink } from '@/components/shell/skip-link'
+import { SiteHeader } from '@/components/shell/site-header'
+import { SiteFooter } from '@/components/shell/site-footer'
 import { Analytics } from '@/components/analytics'
-import { BackToTop } from '@/components/back-to-top'
 import { ToastProvider } from '@/components/ui/toast'
-import { PageTransition } from '@/components/page-transition'
-import { getAllPosts } from '@/lib/posts'
 import 'katex/dist/katex.min.css'
 import './globals.css'
 
@@ -49,8 +47,6 @@ export const viewport: Viewport = {
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const allPosts = getAllPosts()
-
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
@@ -103,6 +99,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             if (isDark) document.documentElement.classList.add('dark')
           } catch(e) {}
         `}} />
+        {/* 页头键帽随平台切（§11.100）：判据与 components/search-page.tsx 的 isMac 门控一致，
+            但必须在这里定 —— 写在组件里就要等 React 水合，Mac 上会先闪一帧 Ctrl K。
+            首帧前给 html 打上 is-mac，globals.css 的 .kbd-mac / .kbd-other 据此选面。 */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            if (/Mac|iPhone|iPad|iPod/.test(navigator.platform)) document.documentElement.classList.add('is-mac')
+          } catch(e) {}
+        `}} />
         <link rel="alternate" type="application/rss+xml" title={`${SITE.title} RSS`} href={basePathUrl('/rss.xml')} />
         <link rel="alternate" type="application/atom+xml" title={`${SITE.title} Atom`} href={basePathUrl('/atom.xml')} />
         <link rel="alternate" type="application/feed+json" title={`${SITE.title} JSON Feed`} href={basePathUrl('/feed.json')} />
@@ -122,21 +126,24 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="flex flex-col min-h-screen relative bg-body">
-        <div className="crop-marks" aria-hidden="true"><i /><i /><i /><i /></div>
-        <a href="#main-content" className="skip-to-content">跳到主要内容</a>
+      <body className="flex min-h-screen flex-col bg-ds-canvas text-ds-ink">
+        <SkipLink />
         <ThemeProvider>
           <ToastProvider>
-          <Header />
-          {/* A 方向容器 1400px（--container-max）；区块留白按 96px 档展开。
-              tabIndex=-1 是让「跳到主要内容」真的能落脚：不可聚焦的目标只会改 hash，
-              焦点仍留在 BODY，读屏不播报正文、下一跳 Tab 回到页头。 */}
-          <main id="main-content" tabIndex={-1} data-pagefind-body className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 relative z-10">
-            <PageTransition>{children}</PageTransition>
-          </main>
-          <Footer since={allPosts[allPosts.length - 1]?.date ?? ''} />
-          <BackToTop />
-          <Analytics />
+            <SiteHeader />
+            {/* 容器 1200px、留白按 16/24 档展开。
+                tabIndex=-1 是让「跳到主要内容」真的能落脚：不可聚焦的目标只会改 hash，
+                焦点仍留在 BODY，读屏不播报正文、下一跳 Tab 回到页头。 */}
+            <main
+              id="main-content"
+              tabIndex={-1}
+              data-pagefind-body
+              className="mx-auto w-full max-w-[1200px] flex-1 px-5 py-12 sm:px-6 sm:py-16"
+            >
+              {children}
+            </main>
+            <SiteFooter />
+            <Analytics />
           </ToastProvider>
         </ThemeProvider>
       </body>
